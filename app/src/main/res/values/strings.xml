@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CambioCalc</string>
+    <string name="currency_pair">EUR → JPY</string>
+    <string name="sample_rate">Sample rate · 1 EUR = %1$s JPY</string>
+    <string name="paid_currency">You paid (%1$s)</string>
+    <string name="received_currency">You received (%1$s)</string>
+    <string name="invalid_paid">Enter a positive amount in EUR with up to two decimal places.</string>
+    <string name="invalid_received">Enter a whole amount in JPY, zero or greater.</string>
+    <string name="reference_amount">Reference amount</string>
+    <string name="cost_label">Cost vs. reference rate</string>
+    <string name="cost_waiting_for_paid">Enter the amount you paid to get started.</string>
+    <string name="cost_waiting_for_received">Enter what you received to see the cost.</string>
+    <string name="cost_waiting_for_valid_amounts">Check the entered amounts to see the cost.</string>
+    <string name="cost_share">%1$s of the amount paid</string>
+</resources>
