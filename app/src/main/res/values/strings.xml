@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CambioCalc</string>
-    <string name="currency_pair">EUR → JPY</string>
-    <string name="sample_rate">Sample rate · 1 EUR = %1$s JPY</string>
-    <string name="paid_currency">You paid (%1$s)</string>
-    <string name="received_currency">You received (%1$s)</string>
-    <string name="invalid_paid">Enter a positive amount in EUR with up to two decimal places.</string>
-    <string name="invalid_received">Enter a whole amount in JPY, zero or greater.</string>
+    <string name="picker_paid">Currency paid</string>
+    <string name="picker_received">Currency received</string>
+    <string name="selected_currency">%1$s, %2$s</string>
+    <string name="search_currency">Search by currency or code</string>
+    <string name="no_currencies">No matching currencies.</string>
+    <string name="amount_paid">You paid</string>
+    <string name="amount_received">You received</string>
+    <plurals name="invalid_paid">
+        <item quantity="one">Enter a positive amount using up to %1$d decimal place.</item>
+        <item quantity="other">Enter a positive amount using up to %1$d decimal places.</item>
+    </plurals>
+    <plurals name="invalid_received">
+        <item quantity="one">Enter zero or a positive amount using up to %1$d decimal place.</item>
+        <item quantity="other">Enter zero or a positive amount using up to %1$d decimal places.</item>
+    </plurals>
+    <string name="reference_rate">1 %1$s = %2$s %3$s</string>
+    <string name="rate_date">Frankfurter · %1$s</string>
+    <string name="mixed_rate_dates">Frankfurter · %1$s %2$s · %3$s %4$s</string>
+    <string name="rates_loading">Loading Frankfurter rates…</string>
+    <string name="rates_failed">Couldn’t load Frankfurter rates. Check your connection and try again.</string>
+    <string name="retry_rates">Try again</string>
+    <string name="rate_unavailable">No reference rate available. Choose another currency.</string>
+    <string name="same_currency">Both amounts use the same currency.</string>
     <string name="reference_amount">Reference amount</string>
     <string name="cost_label">Cost vs. reference rate</string>
     <string name="cost_waiting_for_paid">Enter the amount you paid to get started.</string>

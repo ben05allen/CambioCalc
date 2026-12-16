@@ -2,8 +2,10 @@ package app.cambiocalc
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -44,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,14 +55,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.math.BigDecimal
+import java.math.MathContext
 import java.text.NumberFormat
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
-
-private val paidCurrency = Currency.getInstance("EUR")
-private val receivedCurrency = Currency.getInstance("JPY")
-private val sampleRate = BigDecimal("160")
 
 private val lightColors = lightColorScheme(
     primary = Color(0xFF125840),
@@ -93,29 +95,68 @@ private val darkColors = darkColorScheme(
 )
 
 class MainActivity : ComponentActivity() {
+    private val rates by viewModels<RatesViewModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors) {
-                CalculatorScreen()
+                CalculatorScreen(rates.state, rates::retry)
             }
         }
     }
 }
 
+private enum class CurrencySide { PAID, RECEIVED }
+
 @Composable
-private fun CalculatorScreen() {
+private fun CalculatorScreen(ratesState: RatesState, onRetry: () -> Unit) {
+    var paidCode by rememberSaveable { mutableStateOf("EUR") }
+    var receivedCode by rememberSaveable { mutableStateOf("JPY") }
     var paidText by rememberSaveable { mutableStateOf("") }
     var receivedText by rememberSaveable { mutableStateOf("") }
     var showCostInPaidCurrency by rememberSaveable { mutableStateOf(true) }
+    var editingCurrency by rememberSaveable { mutableStateOf<CurrencySide?>(null) }
 
     val locale = LocalConfiguration.current.locales[0]
+    val scrollState = rememberScrollState()
+    val paidCurrency = Currency.getInstance(paidCode)
+    val receivedCurrency = Currency.getInstance(receivedCode)
+    val table = (ratesState as? RatesState.Ready)?.table
+    val editing = editingCurrency
+    if (editing != null && table != null) {
+        val isPaid = editing == CurrencySide.PAID
+        val dismiss = { editingCurrency = null }
+        BackHandler(onBack = dismiss)
+        CurrencySelectionScreen(
+            title = stringResource(if (isPaid) R.string.picker_paid else R.string.picker_received),
+            selected = if (isPaid) paidCurrency else receivedCurrency,
+            currencies = table.currencies,
+            locale = locale,
+            onDismiss = dismiss,
+            onSelect = { currency ->
+                if (isPaid && currency != paidCurrency) {
+                    paidText = ""
+                    paidCode = currency.currencyCode
+                } else if (!isPaid && currency != receivedCurrency) {
+                    receivedText = ""
+                    receivedCode = currency.currencyCode
+                }
+                editingCurrency = null
+            },
+        )
+        return
+    }
+
+    val rate = table?.referenceRate(paidCurrency, receivedCurrency)
     val paid = parseAmount(paidText, paidCurrency, locale)?.takeIf { it.signum() > 0 }
     val received = parseAmount(receivedText, receivedCurrency, locale)
     val paidInvalid = paidText.isNotBlank() && paid == null
     val receivedInvalid = receivedText.isNotBlank() && received == null
-    val cost = if (paid != null && received != null) conversionCost(paid, received, sampleRate) else null
+    val cost = if (rate != null && paid != null && received != null) {
+        conversionCost(paid, received, rate.value)
+    } else null
 
     Surface(color = MaterialTheme.colorScheme.background) {
         Box(
@@ -123,7 +164,7 @@ private fun CalculatorScreen() {
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -143,22 +184,13 @@ private fun CalculatorScreen() {
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.currency_pair),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.sample_rate,
-                            NumberFormat.getIntegerInstance(locale).format(sampleRate),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 AmountFields(
+                    canChooseCurrency = table != null,
+                    paidCurrency = paidCurrency,
+                    receivedCurrency = receivedCurrency,
+                    onChoosePaidCurrency = { editingCurrency = CurrencySide.PAID },
+                    onChooseReceivedCurrency = { editingCurrency = CurrencySide.RECEIVED },
+                    locale = locale,
                     paidText = paidText,
                     receivedText = receivedText,
                     onPaidChange = { paidText = it },
@@ -166,17 +198,22 @@ private fun CalculatorScreen() {
                     paidInvalid = paidInvalid,
                     receivedInvalid = receivedInvalid,
                 )
-                if (paid != null) {
-                    ReferenceResult(formatMoney(referenceAmount(paid, sampleRate), receivedCurrency, locale))
+                RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale, onRetry)
+                if (rate != null) {
+                    if (paid != null) {
+                        ReferenceResult(formatMoney(referenceAmount(paid, rate.value), receivedCurrency, locale))
+                    }
+                    CostResult(
+                        cost = cost,
+                        paidCurrency = paidCurrency,
+                        receivedCurrency = receivedCurrency,
+                        paidMissing = paid == null,
+                        invalidAmount = paidInvalid || receivedInvalid,
+                        showInPaidCurrency = showCostInPaidCurrency,
+                        onCurrencyChange = { showCostInPaidCurrency = it },
+                        locale = locale,
+                    )
                 }
-                CostResult(
-                    cost = cost,
-                    paidMissing = paid == null,
-                    invalidAmount = paidInvalid || receivedInvalid,
-                    showInPaidCurrency = showCostInPaidCurrency,
-                    onCurrencyChange = { showCostInPaidCurrency = it },
-                    locale = locale,
-                )
             }
         }
     }
@@ -184,6 +221,12 @@ private fun CalculatorScreen() {
 
 @Composable
 private fun AmountFields(
+    canChooseCurrency: Boolean,
+    paidCurrency: Currency,
+    receivedCurrency: Currency,
+    onChoosePaidCurrency: () -> Unit,
+    onChooseReceivedCurrency: () -> Unit,
+    locale: Locale,
     paidText: String,
     receivedText: String,
     onPaidChange: (String) -> Unit,
@@ -192,24 +235,54 @@ private fun AmountFields(
     receivedInvalid: Boolean,
 ) {
     val paidField: @Composable (Modifier) -> Unit = { modifier ->
-        AmountField(
-            value = paidText,
-            onValueChange = onPaidChange,
-            label = stringResource(R.string.paid_currency, paidCurrency.currencyCode),
-            error = if (paidInvalid) stringResource(R.string.invalid_paid) else null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-            modifier = modifier,
-        )
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CurrencyPickerButton(
+                title = stringResource(R.string.picker_paid),
+                selected = paidCurrency,
+                enabled = canChooseCurrency,
+                locale = locale,
+                onClick = onChoosePaidCurrency,
+            )
+            AmountField(
+                value = paidText,
+                onValueChange = onPaidChange,
+                label = stringResource(R.string.amount_paid),
+                error = if (paidInvalid) {
+                    val digits = paidCurrency.defaultFractionDigits
+                    pluralStringResource(R.plurals.invalid_paid, digits, digits)
+                } else null,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = paidCurrency.keyboardType(),
+                    imeAction = ImeAction.Next,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
     val receivedField: @Composable (Modifier) -> Unit = { modifier ->
-        AmountField(
-            value = receivedText,
-            onValueChange = onReceivedChange,
-            label = stringResource(R.string.received_currency, receivedCurrency.currencyCode),
-            error = if (receivedInvalid) stringResource(R.string.invalid_received) else null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            modifier = modifier,
-        )
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CurrencyPickerButton(
+                title = stringResource(R.string.picker_received),
+                selected = receivedCurrency,
+                enabled = canChooseCurrency,
+                locale = locale,
+                onClick = onChooseReceivedCurrency,
+            )
+            AmountField(
+                value = receivedText,
+                onValueChange = onReceivedChange,
+                label = stringResource(R.string.amount_received),
+                error = if (receivedInvalid) {
+                    val digits = receivedCurrency.defaultFractionDigits
+                    pluralStringResource(R.plurals.invalid_received, digits, digits)
+                } else null,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = receivedCurrency.keyboardType(),
+                    imeAction = ImeAction.Done,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 
     BoxWithConstraints {
@@ -224,6 +297,68 @@ private fun AmountFields(
                 paidField(Modifier.weight(1f))
                 receivedField(Modifier.weight(1f))
             }
+        }
+    }
+}
+
+private fun Currency.keyboardType(): KeyboardType =
+    if (defaultFractionDigits == 0) KeyboardType.Number else KeyboardType.Decimal
+
+@Composable
+private fun RateSummary(
+    state: RatesState,
+    rate: ReferenceRate?,
+    paidCurrency: Currency,
+    receivedCurrency: Currency,
+    locale: Locale,
+    onRetry: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (rate != null) {
+            val shownRate = rate.value.round(MathContext(6)).stripTrailingZeros()
+            val formattedRate = NumberFormat.getNumberInstance(locale).apply {
+                maximumFractionDigits = shownRate.scale().coerceAtLeast(0)
+            }.format(shownRate)
+            Text(
+                stringResource(
+                    R.string.reference_rate,
+                    paidCurrency.currencyCode,
+                    formattedRate,
+                    receivedCurrency.currencyCode,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        val message = when {
+            state == RatesState.Loading -> stringResource(R.string.rates_loading)
+            state == RatesState.Failed -> stringResource(R.string.rates_failed)
+            rate == null -> stringResource(R.string.rate_unavailable)
+            paidCurrency == receivedCurrency -> stringResource(R.string.same_currency)
+            else -> {
+                val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+                val paidDate = rate.paidDate
+                val receivedDate = rate.receivedDate
+                if (paidDate != null && receivedDate != null && paidDate != receivedDate) {
+                    stringResource(
+                        R.string.mixed_rate_dates,
+                        paidCurrency.currencyCode,
+                        paidDate.format(formatter),
+                        receivedCurrency.currencyCode,
+                        receivedDate.format(formatter),
+                    )
+                } else {
+                    val date = paidDate ?: requireNotNull(receivedDate)
+                    stringResource(R.string.rate_date, date.format(formatter))
+                }
+            }
+        }
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state == RatesState.Failed) {
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry_rates)) }
         }
     }
 }
@@ -275,6 +410,8 @@ private fun ReferenceResult(value: String) {
 @Composable
 private fun CostResult(
     cost: ConversionCost?,
+    paidCurrency: Currency,
+    receivedCurrency: Currency,
     paidMissing: Boolean,
     invalidAmount: Boolean,
     showInPaidCurrency: Boolean,
@@ -320,17 +457,19 @@ private fun CostResult(
                     text = stringResource(R.string.cost_share, formatShare(cost.shareOfAmountPaid, locale)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(top = 4.dp)) {
-                    SegmentedButton(
-                        selected = showInPaidCurrency,
-                        onClick = { onCurrencyChange(true) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    ) { Text(paidCurrency.currencyCode) }
-                    SegmentedButton(
-                        selected = !showInPaidCurrency,
-                        onClick = { onCurrencyChange(false) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    ) { Text(receivedCurrency.currencyCode) }
+                if (paidCurrency != receivedCurrency) {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(top = 4.dp)) {
+                        SegmentedButton(
+                            selected = showInPaidCurrency,
+                            onClick = { onCurrencyChange(true) },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        ) { Text(paidCurrency.currencyCode) }
+                        SegmentedButton(
+                            selected = !showInPaidCurrency,
+                            onClick = { onCurrencyChange(false) },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        ) { Text(receivedCurrency.currencyCode) }
+                    }
                 }
             }
         }

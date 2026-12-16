@@ -2,7 +2,7 @@
 
 CambioCalc is a free native Android calculator for estimating the cost of a currency conversion. It compares a provider’s quote or a completed transaction with a Frankfurter reference rate. The project is a way to learn Android development by building a complete app with Kotlin and Jetpack Compose.
 
-## Run the first milestone
+## Run the app
 
 Open this folder in Android Studio with JDK 17 and Android SDK 35 installed. Run the `app` configuration on an emulator or device running Android 8.0 or newer. From the command line, the Gradle wrapper builds the debug APK and runs the calculator tests.
 
@@ -10,7 +10,9 @@ Open this folder in Android Studio with JDK 17 and Android SDK 35 installed. Run
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-The first screen uses a sample rate of **1 EUR = 160 JPY**. Enter `102` paid and `15520` received, then use the EUR and JPY buttons to switch between a **€5.00** and a **¥800** cost. The percentage is **4.90%** in both views. The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
+The calculator starts with EUR and JPY and loads the latest available reference rates from Frankfurter. Tap either currency code to search by name or code, or scroll the list. Changing a currency clears the amount on that side. Enter the two amounts to calculate the cost and use the currency buttons to switch its display. The worked example below uses a fixed rate to illustrate the math.
+
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Learning milestones
 
@@ -22,7 +24,7 @@ The first screen uses a sample rate of **1 EUR = 160 JPY**. Enter `102` paid and
 ## Calculator screen
 
 - **You paid** on the left is the total in the source currency, including any fees paid in that currency. **You received** on the right is the net amount in the destination currency.
-- Each side has a vertical currency scroller that snaps to the selected currency. Tapping the currency code opens a searchable list.
+- Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
 - Start with **Latest** above the calculator. A calendar picker lets the user select a transaction date or return to **Latest**.
 - With only the amount paid, show the amount it would buy at the reference rate. With both amounts, show **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - Put a currency toggle next to the cost. Switching between the left and right currencies changes the displayed cost amount. The percentage always uses the total paid as its basis.
