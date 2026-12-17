@@ -23,7 +23,12 @@
     <string name="rate_date_explanation">Frankfurter starts a new day for its latest rate lookup at midnight UTC (GMT). The reference date can differ from the date on your device.</string>
     <string name="rates_loading">Loading Frankfurter rates…</string>
     <string name="rates_failed">Couldn’t load Frankfurter rates. Check your connection and try again.</string>
-    <string name="retry_rates">Try again</string>
+    <string name="refresh_rates">Refresh rates</string>
+    <string name="rates_refreshing">Refreshing…</string>
+    <string name="rates_cached">Using saved rates</string>
+    <string name="rates_refresh_failed">Couldn’t refresh. Using previous rates.</string>
+    <string name="rates_save_failed">Couldn’t save these rates for offline use.</string>
+    <string name="rates_last_fetched">Last fetched %1$s</string>
     <string name="rate_unavailable">No reference rate available. Choose another currency.</string>
     <string name="same_currency">Both amounts use the same currency.</string>
     <string name="reference_amount">Reference amount</string>

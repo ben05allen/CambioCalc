@@ -1,10 +1,13 @@
 package app.cambiocalc
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Currency
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RatesTest {
@@ -39,5 +42,15 @@ class RatesTest {
         assertEquals(ReferenceRate(BigDecimal.ONE, null, null), table.referenceRate(eur, eur))
         assertEquals(listOf(eur, jpy, usdCurrency), table.currencies)
         assertNull(table.referenceRate(Currency.getInstance("GBP"), jpy))
+    }
+
+    @Test
+    fun cacheExpiresAfterAnHourOfElapsedTimeEvenAcrossUtcMidnight() {
+        val fetchedAt = Instant.parse("2026-12-16T23:30:00Z")
+        val cached = RateSnapshot(table, fetchedAt)
+
+        assertTrue(cached.isFresh(fetchedAt.plusSeconds(3599)))
+        assertFalse(cached.isFresh(fetchedAt.plusSeconds(3600)))
+        assertFalse(cached.isFresh(fetchedAt.minusSeconds(1)))
     }
 }

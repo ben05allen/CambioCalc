@@ -49,9 +49,12 @@ Use `BigDecimal` for amounts and rates. Keep precision through intermediate calc
 ## Latest rates and offline use
 
 - Store the last successful USD rate table on the device, including the fetch time and the date Frankfurter returned for each rate.
-- Reuse the table for at least one hour after a successful fetch. The next time the calculator is used after that hour, show the cached data immediately and refresh in the background.
+- Reuse the table for one hour after a successful fetch. When the app opens or returns to the foreground after that hour, show the cached data immediately and refresh in the background.
 - **Refresh rates** lets the user request an update within the hour. Currency scrolling and amount edits use the cached table.
 - Keep the last successful table if a refresh fails or the device is offline. Indicate when the results use cached data and show the reference rate dates.
+- Tap the reference date to see when the table was last fetched in the device’s time zone.
+
+To try offline mode, open the app while connected, wait for rates to load, then close it. Turn off the connection and reopen CambioCalc. Choose a pair and enter amounts to check that the calculator uses the saved rates. Tap **Refresh rates** to verify that a failed refresh leaves the calculator usable.
 
 The one-hour interval is an app policy. Frankfurter encourages caching and rate-limits requests. [Frankfurter API FAQ](https://frankfurter.dev/#faq)
 

@@ -4,25 +4,28 @@ import android.util.JsonReader
 import java.io.IOException
 import java.io.Reader
 import java.net.URL
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 import java.util.Currency
 import javax.net.ssl.HttpsURLConnection
 
 private const val USD_RATES_URL = "https://api.frankfurter.dev/v2/rates?base=USD"
 
-internal fun fetchFrankfurterRates(): UsdRateTable {
-    val connection = URL(USD_RATES_URL).openConnection() as HttpsURLConnection
-    try {
-        connection.connectTimeout = 10_000
-        connection.readTimeout = 10_000
-        connection.setRequestProperty("Accept", "application/json")
-        if (connection.responseCode != HttpsURLConnection.HTTP_OK) {
-            throw IOException("Frankfurter returned HTTP ${connection.responseCode}")
+internal object FrankfurterRateSource : FxRateSource {
+    override val id = "frankfurter"
+
+    override fun fetchLatest(): UsdRateTable {
+        val connection = URL(USD_RATES_URL).openConnection() as HttpsURLConnection
+        try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.useCaches = false
+            connection.setRequestProperty("Accept", "application/json")
+            if (connection.responseCode != HttpsURLConnection.HTTP_OK) {
+                throw IOException("Frankfurter returned HTTP ${connection.responseCode}")
+            }
+            return connection.inputStream.bufferedReader(Charsets.UTF_8).use(::readFrankfurterRates)
+        } finally {
+            connection.disconnect()
         }
-        return connection.inputStream.bufferedReader(Charsets.UTF_8).use(::readFrankfurterRates)
-    } finally {
-        connection.disconnect()
     }
 }
 
@@ -64,18 +67,6 @@ private fun JsonReader.readUsdQuote(): Pair<Currency, UsdQuote>? {
     }
     endObject()
 
-    if (base != usdCurrency.currencyCode || code == null || date == null) return null
-    val currency = try {
-        Currency.getInstance(code)
-    } catch (_: IllegalArgumentException) {
-        return null
-    }
-    if (currency == usdCurrency || currency.defaultFractionDigits < 0) return null
-    val value = rate?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return null
-    val observationDate = try {
-        LocalDate.parse(date)
-    } catch (_: DateTimeParseException) {
-        return null
-    }
-    return currency to UsdQuote(value, observationDate)
+    if (base != usdCurrency.currencyCode || code == null || date == null || rate == null) return null
+    return parseUsdQuote(code, date, rate)
 }

@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.math.MathContext
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
@@ -101,23 +103,28 @@ private val darkColors = darkColorScheme(
 )
 
 class MainActivity : ComponentActivity() {
-    private val rates by viewModels<RatesViewModel>()
+    private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors) {
-                CalculatorScreen(rates.state, rates::retry)
+                CalculatorScreen(rates.state, rates::refresh)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        rates.refreshIfDue()
     }
 }
 
 private enum class CurrencySide { PAID, RECEIVED }
 
 @Composable
-private fun CalculatorScreen(ratesState: RatesState, onRetry: () -> Unit) {
+private fun CalculatorScreen(ratesState: RatesState, onRefresh: () -> Unit) {
     var paidCode by rememberSaveable { mutableStateOf("EUR") }
     var receivedCode by rememberSaveable { mutableStateOf("JPY") }
     var paidText by rememberSaveable { mutableStateOf("") }
@@ -129,7 +136,8 @@ private fun CalculatorScreen(ratesState: RatesState, onRetry: () -> Unit) {
     val scrollState = rememberScrollState()
     val paidCurrency = Currency.getInstance(paidCode)
     val receivedCurrency = Currency.getInstance(receivedCode)
-    val table = (ratesState as? RatesState.Ready)?.table
+    val ready = ratesState as? RatesState.Ready
+    val table = ready?.snapshot?.table
     val editing = editingCurrency
     if (editing != null && table != null) {
         val isPaid = editing == CurrencySide.PAID
@@ -179,6 +187,7 @@ private fun CalculatorScreen(ratesState: RatesState, onRetry: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -187,8 +196,14 @@ private fun CalculatorScreen(ratesState: RatesState, onRetry: () -> Unit) {
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.weight(1f).semantics { heading() },
                     )
+                    if (ratesState != RatesState.Loading) {
+                        val refreshing = ready?.status == RateStatus.REFRESHING
+                        TextButton(onClick = onRefresh, enabled = !refreshing) {
+                            Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
+                        }
+                    }
                 }
                 AmountFields(
                     canChooseCurrency = table != null,
@@ -204,7 +219,7 @@ private fun CalculatorScreen(ratesState: RatesState, onRetry: () -> Unit) {
                     paidInvalid = paidInvalid,
                     receivedInvalid = receivedInvalid,
                 )
-                RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale, onRetry)
+                RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale)
                 if (rate != null) {
                     if (paid != null) {
                         ReferenceResult(formatMoney(referenceAmount(paid, rate.value), receivedCurrency, locale))
@@ -317,7 +332,6 @@ private fun RateSummary(
     paidCurrency: Currency,
     receivedCurrency: Currency,
     locale: Locale,
-    onRetry: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (rate != null) {
@@ -335,8 +349,9 @@ private fun RateSummary(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        if (rate != null && paidCurrency != receivedCurrency) {
-            RateDateLabel(rate, paidCurrency, receivedCurrency, locale)
+        val ready = state as? RatesState.Ready
+        if (rate != null && ready != null && paidCurrency != receivedCurrency) {
+            RateDateLabel(rate, paidCurrency, receivedCurrency, locale, ready.snapshot.fetchedAt)
         } else {
             val message = when {
                 state == RatesState.Loading -> R.string.rates_loading
@@ -350,8 +365,18 @@ private fun RateSummary(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (state == RatesState.Failed) {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry_rates)) }
+        val cacheMessage = when (ready?.status) {
+            RateStatus.CACHED -> R.string.rates_cached
+            RateStatus.REFRESH_FAILED -> R.string.rates_refresh_failed
+            RateStatus.SAVE_FAILED -> R.string.rates_save_failed
+            else -> null
+        }
+        if (cacheMessage != null) {
+            Text(
+                text = stringResource(cacheMessage),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -362,6 +387,7 @@ private fun RateDateLabel(
     paidCurrency: Currency,
     receivedCurrency: Currency,
     locale: Locale,
+    fetchedAt: Instant,
 ) {
     var showExplanation by rememberSaveable { mutableStateOf(false) }
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
@@ -403,10 +429,19 @@ private fun RateDateLabel(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (showExplanation) {
+        val localFetchTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(locale)
+            .withZone(ZoneId.systemDefault())
+            .format(fetchedAt)
         AlertDialog(
             onDismissRequest = { showExplanation = false },
             title = { Text(stringResource(R.string.rate_date_explanation_title)) },
-            text = { Text(stringResource(R.string.rate_date_explanation)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.rate_date_explanation))
+                    Text(stringResource(R.string.rates_last_fetched, localFetchTime))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showExplanation = false }) {
                     Text(stringResource(android.R.string.ok))

@@ -2,10 +2,24 @@ package app.cambiocalc
 
 import java.math.BigDecimal
 import java.math.MathContext
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import java.util.Currency
 
 internal val usdCurrency: Currency = Currency.getInstance("USD")
+private val rateCacheLifetime = Duration.ofHours(1)
+
+internal interface FxRateSource {
+    val id: String
+    fun fetchLatest(): UsdRateTable
+}
+
+internal data class RateSnapshot(val table: UsdRateTable, val fetchedAt: Instant) {
+    fun isFresh(now: Instant): Boolean =
+        now >= fetchedAt && Duration.between(fetchedAt, now) < rateCacheLifetime
+}
 
 internal data class UsdQuote(val unitsPerDollar: BigDecimal, val date: LocalDate)
 
@@ -15,7 +29,7 @@ internal data class ReferenceRate(
     val receivedDate: LocalDate?,
 )
 
-internal class UsdRateTable(private val quotes: Map<Currency, UsdQuote>) {
+internal class UsdRateTable(val quotes: Map<Currency, UsdQuote>) {
     val currencies = (quotes.keys + usdCurrency).sortedBy { it.currencyCode }
 
     fun referenceRate(paid: Currency, received: Currency): ReferenceRate? {
@@ -32,4 +46,20 @@ internal class UsdRateTable(private val quotes: Map<Currency, UsdQuote>) {
             receivedDate = receivedQuote?.date,
         )
     }
+}
+
+internal fun parseUsdQuote(code: String, date: String, rate: String): Pair<Currency, UsdQuote>? {
+    val currency = try {
+        Currency.getInstance(code)
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    if (currency == usdCurrency || currency.defaultFractionDigits < 0) return null
+    val value = rate.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return null
+    val observationDate = try {
+        LocalDate.parse(date)
+    } catch (_: DateTimeParseException) {
+        return null
+    }
+    return currency to UsdQuote(value, observationDate)
 }
