@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,9 +52,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.math.MathContext
 import java.text.NumberFormat
@@ -329,37 +335,84 @@ private fun RateSummary(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        val message = when {
-            state == RatesState.Loading -> stringResource(R.string.rates_loading)
-            state == RatesState.Failed -> stringResource(R.string.rates_failed)
-            rate == null -> stringResource(R.string.rate_unavailable)
-            paidCurrency == receivedCurrency -> stringResource(R.string.same_currency)
-            else -> {
-                val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-                val paidDate = rate.paidDate
-                val receivedDate = rate.receivedDate
-                if (paidDate != null && receivedDate != null && paidDate != receivedDate) {
-                    stringResource(
-                        R.string.mixed_rate_dates,
-                        paidCurrency.currencyCode,
-                        paidDate.format(formatter),
-                        receivedCurrency.currencyCode,
-                        receivedDate.format(formatter),
-                    )
-                } else {
-                    val date = paidDate ?: requireNotNull(receivedDate)
-                    stringResource(R.string.rate_date, date.format(formatter))
-                }
+        if (rate != null && paidCurrency != receivedCurrency) {
+            RateDateLabel(rate, paidCurrency, receivedCurrency, locale)
+        } else {
+            val message = when {
+                state == RatesState.Loading -> R.string.rates_loading
+                state == RatesState.Failed -> R.string.rates_failed
+                rate == null -> R.string.rate_unavailable
+                else -> R.string.same_currency
             }
+            Text(
+                text = stringResource(message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         if (state == RatesState.Failed) {
             TextButton(onClick = onRetry) { Text(stringResource(R.string.retry_rates)) }
         }
+    }
+}
+
+@Composable
+private fun RateDateLabel(
+    rate: ReferenceRate,
+    paidCurrency: Currency,
+    receivedCurrency: Currency,
+    locale: Locale,
+) {
+    var showExplanation by rememberSaveable { mutableStateOf(false) }
+    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    val dates = listOfNotNull(rate.paidDate, rate.receivedDate).distinct().map { it.format(formatter) }
+    val label = if (dates.size == 2) {
+        stringResource(
+            R.string.mixed_rate_dates,
+            paidCurrency.currencyCode,
+            dates[0],
+            receivedCurrency.currencyCode,
+            dates[1],
+        )
+    } else {
+        stringResource(R.string.rate_date, dates.single())
+    }
+    val linkStyles = TextLinkStyles(
+        style = SpanStyle(
+            color = MaterialTheme.colorScheme.primary,
+            textDecoration = TextDecoration.Underline,
+        ),
+    )
+    Text(
+        text = buildAnnotatedString {
+            append(label)
+            for (date in dates) {
+                val start = label.indexOf(date)
+                if (start >= 0) {
+                    addLink(
+                        clickable = LinkAnnotation.Clickable(tag = date, styles = linkStyles) {
+                            showExplanation = true
+                        },
+                        start = start,
+                        end = start + date.length,
+                    )
+                }
+            }
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (showExplanation) {
+        AlertDialog(
+            onDismissRequest = { showExplanation = false },
+            title = { Text(stringResource(R.string.rate_date_explanation_title)) },
+            text = { Text(stringResource(R.string.rate_date_explanation)) },
+            confirmButton = {
+                TextButton(onClick = { showExplanation = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+        )
     }
 }
 

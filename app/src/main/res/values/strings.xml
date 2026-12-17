@@ -19,6 +19,8 @@
     <string name="reference_rate">1 %1$s = %2$s %3$s</string>
     <string name="rate_date">Frankfurter · %1$s</string>
     <string name="mixed_rate_dates">Frankfurter · %1$s %2$s · %3$s %4$s</string>
+    <string name="rate_date_explanation_title">About the rate date</string>
+    <string name="rate_date_explanation">Frankfurter starts a new day for its latest rate lookup at midnight UTC (GMT). The reference date can differ from the date on your device.</string>
     <string name="rates_loading">Loading Frankfurter rates…</string>
     <string name="rates_failed">Couldn’t load Frankfurter rates. Check your connection and try again.</string>
     <string name="retry_rates">Try again</string>
