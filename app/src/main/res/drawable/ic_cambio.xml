@@ -2,15 +2,64 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
+    android:viewportWidth="96"
+    android:viewportHeight="96">
     <path
         android:fillColor="#104C3B"
-        android:pathData="M13,0H35A13,13 0,0 1,48 13V35A13,13 0,0 1,35 48H13A13,13 0,0 1,0 35V13A13,13 0,0 1,13 0Z" />
+        android:pathData="M25,0H71A25,25 0,0 1,96 25V71A25,25 0,0 1,71 96H25A25,25 0,0 1,0 71V25A25,25 0,0 1,25 0Z" />
+
+    <!-- Currency symbols sit behind the owl in a muted green. -->
     <path
-        android:pathData="M13,18H35M29,12L35,18L29,24M35,30H13M19,24L13,30L19,36"
-        android:strokeColor="#DFF68F"
+        android:pathData="M25,13C17,8 9,13 9,21C9,29 17,34 25,29M6,19H21M6,24H20M84,12C78,8 72,11 72,15C72,20 85,18 85,24C85,29 77,31 72,27M79,7V33M79,40L86,50L93,40M86,50V61M79,51H93M79,56H93"
+        android:strokeColor="#83A986"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2.5" />
+        android:strokeWidth="3" />
+
+    <!-- Body, face and lime feather. -->
+    <path
+        android:fillColor="#104C3B"
+        android:pathData="M48,50C66,50 76,62 74,77C74,86 63,90 48,90C33,90 22,86 22,77C20,62 30,50 48,50ZM23,25C22,20 22,15 25,13C30,19 35,20 38,19C44,16 52,16 58,19C62,20 67,19 71,13C74,17 74,22 72,25C81,31 81,43 76,51C71,60 62,63 48,63C34,63 25,60 20,51C15,43 15,31 23,25Z" />
+    <path
+        android:fillColor="#DFF68F"
+        android:pathData="M48,28C48,20 54,16 63,16C67,16 70,15 72,14C73,19 68,23 62,23C56,23 52,25 48,28Z" />
+    <path
+        android:fillColor="#FFF8E6"
+        android:pathData="M25,24C23,21 24,17 25,16C30,22 35,21 41,24C44,26 47,29 48,33C50,29 54,25 59,24C68,21 77,28 78,38C80,49 73,57 63,58C56,58 51,55 48,53C45,55 40,58 33,58C23,57 16,49 18,38C18,31 22,26 25,24Z" />
+
+    <!-- Round spectacles and eyes. -->
+    <path
+        android:pathData="M23.5,40A10.5,10.5 0,1 0,44.5 40A10.5,10.5 0,1 0,23.5 40ZM51.5,40A10.5,10.5 0,1 0,72.5 40A10.5,10.5 0,1 0,51.5 40ZM44.5,40Q48,36 51.5,40M19.5,40H23.5M72.5,40H76.5"
+        android:strokeColor="#104C3B"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.3" />
+    <path
+        android:fillColor="#104C3B"
+        android:pathData="M28,40A6,6 0,1 0,40 40A6,6 0,1 0,28 40ZM56,40A6,6 0,1 0,68 40A6,6 0,1 0,56 40Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,37.5A1.8,1.8 0,1 0,37.6 37.5A1.8,1.8 0,1 0,34 37.5ZM62,37.5A1.8,1.8 0,1 0,65.6 37.5A1.8,1.8 0,1 0,62 37.5Z" />
+    <path
+        android:fillColor="#E8B747"
+        android:pathData="M48,46C44,46 42,50 44,52L48,57L52,52C54,50 52,46 48,46ZM38,84C32,84 28,88 31,91C33,93 36,91 38,91C41,94 47,91 45,88C44,85 41,84 38,84ZM58,84C52,84 48,88 51,91C53,93 56,91 58,91C61,94 67,91 65,88C64,85 61,84 58,84Z" />
+
+    <!-- Calculator with a bright display and six large keys. -->
+    <path
+        android:fillColor="#FFF8E6"
+        android:pathData="M38,56H58A5,5 0,0 1,63 61V80A5,5 0,0 1,58 85H38A5,5 0,0 1,33 80V61A5,5 0,0 1,38 56Z"
+        android:strokeColor="#104C3B"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#DFF68F"
+        android:pathData="M39,61H57A2,2 0,0 1,59 63V67A2,2 0,0 1,57 69H39A2,2 0,0 1,37 67V63A2,2 0,0 1,39 61Z"
+        android:strokeColor="#104C3B"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#104C3B"
+        android:pathData="M39,72H42Q43.5,72 43.5,73.5V75Q43.5,76 42,76H39Q37.5,76 37.5,75V73.5Q37.5,72 39,72ZM46.5,72H49.5Q51,72 51,73.5V75Q51,76 49.5,76H46.5Q45,76 45,75V73.5Q45,72 46.5,72ZM54,72H57Q58.5,72 58.5,73.5V75Q58.5,76 57,76H54Q52.5,76 52.5,75V73.5Q52.5,72 54,72ZM39,78H42Q43.5,78 43.5,79.5V81Q43.5,82 42,82H39Q37.5,82 37.5,81V79.5Q37.5,78 39,78ZM46.5,78H49.5Q51,78 51,79.5V81Q51,82 49.5,82H46.5Q45,82 45,81V79.5Q45,78 46.5,78ZM54,78H57Q58.5,78 58.5,79.5V81Q58.5,82 57,82H54Q52.5,82 52.5,81V79.5Q52.5,78 54,78Z" />
+
+    <!-- Wings hold the sides of the calculator. -->
+    <path
+        android:fillColor="#94B08E"
+        android:pathData="M26,58C29,60 33,61 35,66C38,73 34,78 28,82C22,78 19,72 20,65C21,62 23,59 26,58ZM70,58C67,60 63,61 61,66C58,73 62,78 68,82C74,78 77,72 76,65C75,62 73,59 70,58Z" />
 </vector>

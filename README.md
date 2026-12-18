@@ -85,6 +85,8 @@ For example, 9:00 a.m. on Saturday, December 19, 2026 in Wellington is 8:00 p.m.
 
 The wise owl is CambioCalc’s mascot. Its expression helps the user interpret the calculated cost of a currency exchange compared with the reference rate. Use the cost as a percentage of the amount paid so the assessment is consistent across currencies and transaction sizes.
 
+The app icon uses the owl wearing round glasses and holding a calculator, surrounded by muted currency symbols.
+
 | Expression | When to use it | Example label |
 | --- | --- | --- |
 | Pleased | Cost below 2% of the amount paid (including a negative cost). | “Competitive” |
