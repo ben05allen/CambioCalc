@@ -1,6 +1,7 @@
 package app.cambiocalc
 
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -61,3 +62,10 @@ internal fun formatShare(share: BigDecimal, locale: Locale): String =
         minimumFractionDigits = 2
         maximumFractionDigits = 2
     }.format(share.setScale(4, RoundingMode.HALF_UP))
+
+internal fun formatRate(rate: BigDecimal, locale: Locale): String {
+    val shownRate = rate.round(MathContext(6)).stripTrailingZeros()
+    return NumberFormat.getNumberInstance(locale).apply {
+        maximumFractionDigits = shownRate.scale().coerceAtLeast(0)
+    }.format(shownRate)
+}

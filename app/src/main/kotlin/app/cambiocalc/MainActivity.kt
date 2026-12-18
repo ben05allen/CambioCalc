@@ -66,8 +66,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import java.math.MathContext
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -112,6 +110,7 @@ private val darkColors = darkColorScheme(
 
 class MainActivity : ComponentActivity() {
     private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
+    private val history by viewModels<RateHistoryViewModel>()
     private val thresholdSettings by lazy { ThresholdSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,6 +122,7 @@ class MainActivity : ComponentActivity() {
                 CalculatorScreen(
                     ratesState = rates.state,
                     onRefresh = rates::refresh,
+                    history = history,
                     thresholds = thresholds,
                     onThresholdsChange = {
                         thresholdSettings.save(it)
@@ -145,6 +145,7 @@ private enum class CurrencySide { PAID, RECEIVED }
 private fun CalculatorScreen(
     ratesState: RatesState,
     onRefresh: () -> Unit,
+    history: RateHistoryViewModel,
     thresholds: CostThresholds,
     onThresholdsChange: (CostThresholds) -> Unit,
 ) {
@@ -155,6 +156,7 @@ private fun CalculatorScreen(
     var showCostInPaidCurrency by rememberSaveable { mutableStateOf(true) }
     var editingCurrency by rememberSaveable { mutableStateOf<CurrencySide?>(null) }
     var showingSettings by rememberSaveable { mutableStateOf(false) }
+    var showingChart by rememberSaveable { mutableStateOf(false) }
     var amountEditCount by rememberSaveable { mutableIntStateOf(0) }
     var settledAmountEdit by rememberSaveable { mutableIntStateOf(0) }
 
@@ -172,6 +174,12 @@ private fun CalculatorScreen(
     val scrollState = rememberScrollState()
     val paidCurrency = Currency.getInstance(paidCode)
     val receivedCurrency = Currency.getInstance(receivedCode)
+    if (showingChart && paidCurrency != receivedCurrency) {
+        val dismiss = { showingChart = false }
+        BackHandler(onBack = dismiss)
+        RateHistoryScreen(FxPair(paidCurrency, receivedCurrency), history, locale, dismiss)
+        return
+    }
     val ready = ratesState as? RatesState.Ready
     val table = ready?.snapshot?.table
     if (showingSettings) {
@@ -286,16 +294,23 @@ private fun CalculatorScreen(
                     paidInvalid = paidInvalid,
                     receivedInvalid = receivedInvalid,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale, Modifier.weight(1f))
-                    if (ratesState != RatesState.Loading) {
-                        val refreshing = ready?.status == RateStatus.REFRESHING
-                        TextButton(onClick = onRefresh, enabled = !refreshing) {
-                            Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
+                Column {
+                    RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        if (ratesState != RatesState.Loading) {
+                            val refreshing = ready?.status == RateStatus.REFRESHING
+                            TextButton(onClick = onRefresh, enabled = !refreshing) {
+                                Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
+                            }
+                        }
+                        if (paidCurrency != receivedCurrency) {
+                            TextButton(onClick = { showingChart = true }) {
+                                Text(stringResource(R.string.view_chart))
+                            }
                         }
                     }
                 }
@@ -431,15 +446,11 @@ private fun RateSummary(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (rate != null) {
-            val shownRate = rate.value.round(MathContext(6)).stripTrailingZeros()
-            val formattedRate = NumberFormat.getNumberInstance(locale).apply {
-                maximumFractionDigits = shownRate.scale().coerceAtLeast(0)
-            }.format(shownRate)
             Text(
                 stringResource(
                     R.string.reference_rate,
                     paidCurrency.currencyCode,
-                    formattedRate,
+                    formatRate(rate.value, locale),
                     receivedCurrency.currencyCode,
                 ),
                 style = MaterialTheme.typography.titleMedium,

@@ -51,4 +51,19 @@
     <string name="settings_threshold_error">Enter percentages from 0 to 100 with up to two decimal places. The pleased threshold must be lower than the fair threshold.</string>
     <string name="settings_save">Save settings</string>
     <string name="settings_reset_defaults">Reset to defaults</string>
+    <string name="view_chart">View chart</string>
+    <string name="chart_back">Back</string>
+    <string name="chart_refresh">Refresh</string>
+    <string name="chart_retry">Retry</string>
+    <string name="chart_pair">%1$s / %2$s</string>
+    <string name="chart_loading">Loading Frankfurter history…</string>
+    <string name="chart_failed">Couldn’t load the rate history. Check your connection and try again.</string>
+    <string name="chart_refresh_failed">Couldn’t refresh. Showing previously loaded history.</string>
+    <string name="chart_no_data">No rates available for this period. Try a longer period.</string>
+    <string name="chart_rate_line">Exchange rate</string>
+    <string name="chart_average_line">%1$d-day average</string>
+    <string name="chart_rolling_average">Rolling average</string>
+    <string name="chart_average_explanation">Average of available rates over the selected number of calendar days, including the date plotted.</string>
+    <string name="chart_tap_hint">Tap the chart to see the rate for a date.</string>
+    <string name="chart_description">Exchange rate chart. Lowest rate %1$s, highest rate %2$s.</string>
 </resources>
