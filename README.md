@@ -25,6 +25,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - **You paid** on the left is the total in the source currency, including any fees paid in that currency. **You received** on the right is the net amount in the destination currency.
 - Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
+- Tap **Switch currencies and amounts** to exchange the two sides and recalculate the result in the opposite direction.
 - Start with **Latest** above the calculator. A calendar picker lets the user select a transaction date or return to **Latest**.
 - With only the amount paid, show the amount it would buy at the reference rate. With both amounts, show **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - Put a currency toggle next to the cost. Switching between the left and right currencies changes the displayed cost amount. The percentage always uses the total paid as its basis.
@@ -80,14 +81,20 @@ Frankfurter v2 uses calendar value dates for rates. Providers set those dates ac
 
 For example, 9:00 a.m. on Saturday, December 19, 2026 in Wellington is 8:00 p.m. on Friday in UTC. If **Latest** returns a Friday rate, display **“Reference rate from Friday, Dec 18.”** If the user picks Saturday in the date picker, send `date=2026-12-19` and apply the historical fallback rules to the response. A historical lookup gives a daily reference estimate for the transaction. [New Zealand daylight time](https://www.aip.net.nz/assets/AIP/General-GEN/2-TABLES-AND-CODES/GEN_2.7.pdf#page=1)
 
-## Meerkat and rate freshness
+## Wise owl and exchange competitiveness
 
-The meerkat is CambioCalc’s lookout. Its pose draws attention to the rate status beside the result. Start with three static poses and a short text label so the status is clear at a glance and readable with TalkBack.
+The wise owl is CambioCalc’s mascot. Its expression helps the user interpret the calculated cost of a currency exchange compared with the reference rate. Use the cost as a percentage of the amount paid so the assessment is consistent across currencies and transaction sizes.
 
-| Pose | When to use it | Example status |
+| Expression | When to use it | Example label |
 | --- | --- | --- |
-| Relaxed | The latest table was checked within the last hour, or the historical rates match the selected date. | “Reference rate from Dec 15” |
-| Standing alert | A historical estimate uses an earlier rate, or CambioCalc is still using the latest cached table after it was due for a refresh and the refresh could not complete. | “This estimate uses Friday’s rate” or “Offline · cached rate from Dec 15” |
-| Peering | A required rate is unavailable and the app cannot calculate the cost. | “No reference rate available for this pair on this date” |
+| Pleased | Cost below 2% of the amount paid (including a negative cost). | “Competitive” |
+| Thoughtful | Cost of at least 2% and below 4%. | “Fair” |
+| Concerned | Cost of 4% or more. | “Expensive” |
 
-Use the returned reference date to explain which rate went into the calculation. Use the fetch time to decide when to refresh the latest table. An older rate that matches a date the user deliberately selected gets the relaxed pose.
+These are the default thresholds. Open **Settings** to customize either cutoff and tap **Save settings** to return to the calculator. The thresholds are percentages from 0 to 100, with the pleased threshold lower than the fair threshold. **Reset to defaults** restores 2% and 4% for saving. The choices are stored on the device. Assess the unrounded cost percentage and show the monetary cost, percentage and an accessible text label alongside the owl’s expression. Use a neutral expression while waiting for enough information to calculate the cost.
+
+A negative cost always produces the pleased expression, even when the pleased threshold is set to 0%.
+
+Update the numeric results as the user enters amounts. Keep the owl neutral until 600 milliseconds have passed since the last amount edit, or until the user taps **Done** on the keyboard.
+
+Use Frankfurter’s supplied rates as the benchmark for the current app. A future reference rate provider could supply the benchmark through the same calculation. The rate summary displays the source, applicable reference dates, and cached or estimated rate status.

@@ -35,6 +35,15 @@ class CalculatorTest {
     }
 
     @Test
+    fun reversingAnExchangeRecalculatesThePercentageUsingTheNewPaidAmount() {
+        val reverseCost = conversionCost(BigDecimal("15520"), BigDecimal("102"), BigDecimal("0.00625"))
+
+        assertEquals(0, BigDecimal("-5").compareTo(reverseCost.inReceivedCurrency))
+        assertEquals(0, BigDecimal("-800").compareTo(reverseCost.inPaidCurrency))
+        assertEquals("-5.15%", formatShare(reverseCost.shareOfAmountPaid, Locale.US))
+    }
+
+    @Test
     fun parsesLocalDecimalsAndGroupedYenWithoutMisreadingSeparators() {
         assertEquals(BigDecimal("102.50"), parseAmount("102,50", eur, Locale.GERMANY))
         assertEquals(BigDecimal("15520"), parseAmount("15,520", jpy, Locale.US))

@@ -8,12 +8,15 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
-internal fun parseAmount(text: String, currency: Currency, locale: Locale): BigDecimal? {
+internal fun parseAmount(text: String, currency: Currency, locale: Locale): BigDecimal? =
+    parseDecimal(text, locale, currency.defaultFractionDigits)
+
+internal fun parseDecimal(text: String, locale: Locale, maxFractionDigits: Int = 2): BigDecimal? {
     val symbols = DecimalFormatSymbols.getInstance(locale)
     val parts = text.trim().split(symbols.decimalSeparator, limit = 2)
     val fraction = parts.getOrElse(1) { "" }
-    if (fraction.length > currency.defaultFractionDigits ||
-        (parts.size == 2 && currency.defaultFractionDigits == 0)
+    if (fraction.length > maxFractionDigits ||
+        (parts.size == 2 && maxFractionDigits == 0)
     ) {
         return null
     }

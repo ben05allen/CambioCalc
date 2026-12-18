@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -38,8 +40,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,6 +74,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
+import kotlinx.coroutines.delay
+
+private const val OWL_ASSESSMENT_DELAY_MILLIS = 600L
 
 private val lightColors = lightColorScheme(
     primary = Color(0xFF125840),
@@ -104,13 +112,23 @@ private val darkColors = darkColorScheme(
 
 class MainActivity : ComponentActivity() {
     private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
+    private val thresholdSettings by lazy { ThresholdSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors) {
-                CalculatorScreen(rates.state, rates::refresh)
+                var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
+                CalculatorScreen(
+                    ratesState = rates.state,
+                    onRefresh = rates::refresh,
+                    thresholds = thresholds,
+                    onThresholdsChange = {
+                        thresholdSettings.save(it)
+                        thresholds = it
+                    },
+                )
             }
         }
     }
@@ -124,13 +142,31 @@ class MainActivity : ComponentActivity() {
 private enum class CurrencySide { PAID, RECEIVED }
 
 @Composable
-private fun CalculatorScreen(ratesState: RatesState, onRefresh: () -> Unit) {
+private fun CalculatorScreen(
+    ratesState: RatesState,
+    onRefresh: () -> Unit,
+    thresholds: CostThresholds,
+    onThresholdsChange: (CostThresholds) -> Unit,
+) {
     var paidCode by rememberSaveable { mutableStateOf("EUR") }
     var receivedCode by rememberSaveable { mutableStateOf("JPY") }
     var paidText by rememberSaveable { mutableStateOf("") }
     var receivedText by rememberSaveable { mutableStateOf("") }
     var showCostInPaidCurrency by rememberSaveable { mutableStateOf(true) }
     var editingCurrency by rememberSaveable { mutableStateOf<CurrencySide?>(null) }
+    var showingSettings by rememberSaveable { mutableStateOf(false) }
+    var amountEditCount by rememberSaveable { mutableIntStateOf(0) }
+    var settledAmountEdit by rememberSaveable { mutableIntStateOf(0) }
+
+    val currentAmountEdit = amountEditCount
+    LaunchedEffect(currentAmountEdit) {
+        if (settledAmountEdit != currentAmountEdit) {
+            delay(OWL_ASSESSMENT_DELAY_MILLIS)
+            if (amountEditCount == currentAmountEdit) {
+                settledAmountEdit = currentAmountEdit
+            }
+        }
+    }
 
     val locale = LocalConfiguration.current.locales[0]
     val scrollState = rememberScrollState()
@@ -138,6 +174,20 @@ private fun CalculatorScreen(ratesState: RatesState, onRefresh: () -> Unit) {
     val receivedCurrency = Currency.getInstance(receivedCode)
     val ready = ratesState as? RatesState.Ready
     val table = ready?.snapshot?.table
+    if (showingSettings) {
+        val dismiss = { showingSettings = false }
+        BackHandler(onBack = dismiss)
+        SettingsScreen(
+            thresholds = thresholds,
+            locale = locale,
+            onDismiss = dismiss,
+            onSave = {
+                onThresholdsChange(it)
+                dismiss()
+            },
+        )
+        return
+    }
     val editing = editingCurrency
     if (editing != null && table != null) {
         val isPaid = editing == CurrencySide.PAID
@@ -198,11 +248,8 @@ private fun CalculatorScreen(ratesState: RatesState, onRefresh: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    if (ratesState != RatesState.Loading) {
-                        val refreshing = ready?.status == RateStatus.REFRESHING
-                        TextButton(onClick = onRefresh, enabled = !refreshing) {
-                            Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
-                        }
+                    TextButton(onClick = { showingSettings = true }) {
+                        Text(stringResource(R.string.settings))
                     }
                 }
                 AmountFields(
@@ -214,12 +261,44 @@ private fun CalculatorScreen(ratesState: RatesState, onRefresh: () -> Unit) {
                     locale = locale,
                     paidText = paidText,
                     receivedText = receivedText,
-                    onPaidChange = { paidText = it },
-                    onReceivedChange = { receivedText = it },
+                    onPaidChange = {
+                        if (paidText != it) {
+                            paidText = it
+                            amountEditCount++
+                        }
+                    },
+                    onReceivedChange = {
+                        if (receivedText != it) {
+                            receivedText = it
+                            amountEditCount++
+                        }
+                    },
+                    onAmountEntryDone = { settledAmountEdit = amountEditCount },
+                    onSwitch = {
+                        val previousPaidCode = paidCode
+                        val previousPaidText = paidText
+                        paidCode = receivedCode
+                        paidText = receivedText
+                        receivedCode = previousPaidCode
+                        receivedText = previousPaidText
+                        settledAmountEdit = amountEditCount
+                    },
                     paidInvalid = paidInvalid,
                     receivedInvalid = receivedInvalid,
                 )
-                RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale, Modifier.weight(1f))
+                    if (ratesState != RatesState.Loading) {
+                        val refreshing = ready?.status == RateStatus.REFRESHING
+                        TextButton(onClick = onRefresh, enabled = !refreshing) {
+                            Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
+                        }
+                    }
+                }
                 if (rate != null) {
                     if (paid != null) {
                         ReferenceResult(formatMoney(referenceAmount(paid, rate.value), receivedCurrency, locale))
@@ -233,6 +312,8 @@ private fun CalculatorScreen(ratesState: RatesState, onRefresh: () -> Unit) {
                         showInPaidCurrency = showCostInPaidCurrency,
                         onCurrencyChange = { showCostInPaidCurrency = it },
                         locale = locale,
+                        thresholds = thresholds,
+                        amountsSettled = settledAmountEdit == amountEditCount,
                     )
                 }
             }
@@ -252,6 +333,8 @@ private fun AmountFields(
     receivedText: String,
     onPaidChange: (String) -> Unit,
     onReceivedChange: (String) -> Unit,
+    onAmountEntryDone: () -> Unit,
+    onSwitch: () -> Unit,
     paidInvalid: Boolean,
     receivedInvalid: Boolean,
 ) {
@@ -267,6 +350,7 @@ private fun AmountFields(
             AmountField(
                 value = paidText,
                 onValueChange = onPaidChange,
+                onDone = onAmountEntryDone,
                 label = stringResource(R.string.amount_paid),
                 error = if (paidInvalid) {
                     val digits = paidCurrency.defaultFractionDigits
@@ -292,6 +376,7 @@ private fun AmountFields(
             AmountField(
                 value = receivedText,
                 onValueChange = onReceivedChange,
+                onDone = onAmountEntryDone,
                 label = stringResource(R.string.amount_received),
                 error = if (receivedInvalid) {
                     val digits = receivedCurrency.defaultFractionDigits
@@ -308,15 +393,25 @@ private fun AmountFields(
 
     BoxWithConstraints {
         val stackFields = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
-        if (stackFields) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                paidField(Modifier.fillMaxWidth())
-                receivedField(Modifier.fillMaxWidth())
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (stackFields) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    paidField(Modifier.fillMaxWidth())
+                    receivedField(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    paidField(Modifier.weight(1f))
+                    receivedField(Modifier.weight(1f))
+                }
             }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                paidField(Modifier.weight(1f))
-                receivedField(Modifier.weight(1f))
+            TextButton(onClick = onSwitch) {
+                Icon(painterResource(R.drawable.ic_switch), null, Modifier.size(18.dp))
+                Text(stringResource(R.string.switch_amounts), Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -332,8 +427,9 @@ private fun RateSummary(
     paidCurrency: Currency,
     receivedCurrency: Currency,
     locale: Locale,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (rate != null) {
             val shownRate = rate.value.round(MathContext(6)).stripTrailingZeros()
             val formattedRate = NumberFormat.getNumberInstance(locale).apply {
@@ -455,6 +551,7 @@ private fun RateDateLabel(
 private fun AmountField(
     value: String,
     onValueChange: (String) -> Unit,
+    onDone: () -> Unit,
     label: String,
     error: String?,
     keyboardOptions: KeyboardOptions,
@@ -469,6 +566,10 @@ private fun AmountField(
         isError = error != null,
         singleLine = true,
         keyboardOptions = keyboardOptions,
+        keyboardActions = KeyboardActions(onDone = {
+            onDone()
+            defaultKeyboardAction(ImeAction.Done)
+        }),
         shape = RoundedCornerShape(16.dp),
     )
 }
@@ -505,6 +606,8 @@ private fun CostResult(
     showInPaidCurrency: Boolean,
     onCurrencyChange: (Boolean) -> Unit,
     locale: Locale,
+    thresholds: CostThresholds,
+    amountsSettled: Boolean,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -529,7 +632,13 @@ private fun CostResult(
                     paidMissing -> R.string.cost_waiting_for_paid
                     else -> R.string.cost_waiting_for_received
                 }
-                Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Image(painterResource(R.drawable.owl_neutral), null, Modifier.size(56.dp))
+                    Text(stringResource(message), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
             } else {
                 val costText = if (showInPaidCurrency) {
                     formatMoney(cost.inPaidCurrency, paidCurrency, locale)
@@ -545,6 +654,8 @@ private fun CostResult(
                     text = stringResource(R.string.cost_share, formatShare(cost.shareOfAmountPaid, locale)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                val assessment = if (amountsSettled) thresholds.assess(cost.shareOfAmountPaid) else null
+                OwlAssessment(assessment)
                 if (paidCurrency != receivedCurrency) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(top = 4.dp)) {
                         SegmentedButton(
@@ -561,5 +672,22 @@ private fun CostResult(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OwlAssessment(assessment: CostAssessment?) {
+    val (image, label) = when (assessment) {
+        CostAssessment.PLEASED -> R.drawable.owl_pleased to R.string.assessment_competitive
+        CostAssessment.FAIR -> R.drawable.owl_fair to R.string.assessment_fair
+        CostAssessment.EXPENSIVE -> R.drawable.owl_expensive to R.string.assessment_expensive
+        null -> R.drawable.owl_neutral to R.string.assessment_entering_amounts
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Image(painterResource(image), null, Modifier.size(56.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }
 }

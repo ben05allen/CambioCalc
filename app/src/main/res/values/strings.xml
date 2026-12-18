@@ -8,6 +8,7 @@
     <string name="no_currencies">No matching currencies.</string>
     <string name="amount_paid">You paid</string>
     <string name="amount_received">You received</string>
+    <string name="switch_amounts">Switch currencies and amounts</string>
     <plurals name="invalid_paid">
         <item quantity="one">Enter a positive amount using up to %1$d decimal place.</item>
         <item quantity="other">Enter a positive amount using up to %1$d decimal places.</item>
@@ -37,4 +38,17 @@
     <string name="cost_waiting_for_received">Enter what you received to see the cost.</string>
     <string name="cost_waiting_for_valid_amounts">Check the entered amounts to see the cost.</string>
     <string name="cost_share">%1$s of the amount paid</string>
+    <string name="assessment_competitive">Competitive</string>
+    <string name="assessment_fair">Fair</string>
+    <string name="assessment_expensive">Expensive</string>
+    <string name="assessment_entering_amounts">Entering amounts…</string>
+    <string name="settings">Settings</string>
+    <string name="settings_cost_thresholds">Exchange cost thresholds</string>
+    <string name="settings_threshold_explanation">Choose how the owl reacts to the conversion cost, expressed as a percentage of the amount paid.</string>
+    <string name="settings_pleased_below">Pleased below</string>
+    <string name="settings_fair_below">Fair below</string>
+    <string name="settings_expensive_from">Expensive at %1$s or more</string>
+    <string name="settings_threshold_error">Enter percentages from 0 to 100 with up to two decimal places. The pleased threshold must be lower than the fair threshold.</string>
+    <string name="settings_save">Save settings</string>
+    <string name="settings_reset_defaults">Reset to defaults</string>
 </resources>
