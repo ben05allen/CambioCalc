@@ -145,11 +145,13 @@ class MainActivity : ComponentActivity() {
                     history = history,
                     thresholds = thresholds,
                     themeMode = themeMode,
-                    onSaveSettings = { updatedThresholds, updatedTheme ->
-                        thresholdSettings.save(updatedThresholds)
+                    onThemeChange = { updatedTheme ->
                         themeSettings.save(updatedTheme)
-                        thresholds = updatedThresholds
                         themeMode = updatedTheme
+                    },
+                    onSaveThresholds = { updatedThresholds ->
+                        thresholdSettings.save(updatedThresholds)
+                        thresholds = updatedThresholds
                     },
                     recentCurrencyCodes = recentCurrencies,
                     onCurrencySelected = { recentCurrencies = recentCurrencySettings.recordSelection(it) },
@@ -172,7 +174,8 @@ private fun CalculatorScreen(
     history: RateHistoryViewModel,
     thresholds: CostThresholds,
     themeMode: ThemeMode,
-    onSaveSettings: (CostThresholds, ThemeMode) -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
+    onSaveThresholds: (CostThresholds) -> Unit,
     recentCurrencyCodes: List<String>,
     onCurrencySelected: (Currency) -> Unit,
 ) {
@@ -220,8 +223,9 @@ private fun CalculatorScreen(
             themeMode = themeMode,
             locale = locale,
             onDismiss = dismiss,
-            onSave = { updatedThresholds, updatedTheme ->
-                onSaveSettings(updatedThresholds, updatedTheme)
+            onThemeChange = onThemeChange,
+            onSaveThresholds = { updatedThresholds ->
+                onSaveThresholds(updatedThresholds)
                 dismiss()
             },
         )
@@ -452,7 +456,10 @@ private fun AmountFields(
         )
     }
     val switchButton: @Composable () -> Unit = {
-        IconButton(onClick = onSwitch) {
+        IconButton(
+            onClick = onSwitch,
+            modifier = Modifier.size(width = 48.dp, height = 32.dp),
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_switch),
                 contentDescription = stringResource(R.string.switch_amounts),

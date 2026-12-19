@@ -55,6 +55,7 @@
     <string name="assessment_expensive">Expensive</string>
     <string name="assessment_entering_amounts">Entering amounts…</string>
     <string name="settings">Settings</string>
+    <string name="settings_close">Close</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -65,8 +66,8 @@
     <string name="settings_fair_below">Fair below</string>
     <string name="settings_expensive_from">Expensive at %1$s or more</string>
     <string name="settings_threshold_error">Enter percentages from 0 to 100 with up to two decimal places. The pleased threshold must be lower than the fair threshold.</string>
-    <string name="settings_save">Save settings</string>
-    <string name="settings_reset_defaults">Reset to defaults</string>
+    <string name="settings_save_thresholds">Save thresholds</string>
+    <string name="settings_reset_thresholds">Reset thresholds to defaults</string>
     <string name="view_chart">View chart</string>
     <string name="chart_back">Back</string>
     <string name="chart_refresh">Refresh</string>

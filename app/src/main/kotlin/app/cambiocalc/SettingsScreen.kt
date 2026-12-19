@@ -46,9 +46,9 @@ internal fun SettingsScreen(
     themeMode: ThemeMode,
     locale: Locale,
     onDismiss: () -> Unit,
-    onSave: (CostThresholds, ThemeMode) -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
+    onSaveThresholds: (CostThresholds) -> Unit,
 ) {
-    var selectedTheme by rememberSaveable { mutableStateOf(themeMode) }
     var pleasedText by rememberSaveable {
         mutableStateOf(formatThreshold(thresholds.pleasedBelowPercent, locale))
     }
@@ -79,7 +79,7 @@ internal fun SettingsScreen(
                         modifier = Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.headlineSmall,
                     )
-                    TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) }
                 }
                 Text(
                     text = stringResource(R.string.settings_appearance),
@@ -94,8 +94,8 @@ internal fun SettingsScreen(
                             ThemeMode.DEVICE -> R.string.settings_theme_device
                         }
                         SegmentedButton(
-                            selected = selectedTheme == mode,
-                            onClick = { selectedTheme = mode },
+                            selected = themeMode == mode,
+                            onClick = { onThemeChange(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
                             icon = {},
                         ) { Text(stringResource(label)) }
@@ -150,18 +150,17 @@ internal fun SettingsScreen(
                     )
                 }
                 Button(
-                    onClick = { validThresholds?.let { onSave(it, selectedTheme) } },
+                    onClick = { validThresholds?.let(onSaveThresholds) },
                     enabled = validThresholds != null,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.settings_save)) }
+                ) { Text(stringResource(R.string.settings_save_thresholds)) }
                 TextButton(
                     onClick = {
-                        selectedTheme = ThemeMode.DEVICE
                         pleasedText = formatThreshold(CostThresholds.Default.pleasedBelowPercent, locale)
                         fairText = formatThreshold(CostThresholds.Default.fairBelowPercent, locale)
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) { Text(stringResource(R.string.settings_reset_defaults)) }
+                ) { Text(stringResource(R.string.settings_reset_thresholds)) }
             }
         }
     }
