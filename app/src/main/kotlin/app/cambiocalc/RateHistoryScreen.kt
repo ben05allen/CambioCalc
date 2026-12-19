@@ -55,9 +55,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -169,7 +171,7 @@ internal fun RateHistoryScreen(
                     if (failed) {
                         Text(stringResource(R.string.chart_refresh_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (state.status == HistoryStatus.SAVE_FAILED) {
+                    if (state.saveFailed) {
                         Text(stringResource(R.string.rates_save_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     val end = snapshot.endDate
@@ -193,21 +195,43 @@ internal fun RateHistoryScreen(
                             if (points.isEmpty()) {
                                 Text(stringResource(R.string.chart_no_data))
                             } else {
-                                val selected = points.firstOrNull { it.date.toEpochDay() == selectedDay } ?: points.last()
-                                Text(
-                                    stringResource(
-                                        R.string.reference_rate, pair.base.currencyCode,
-                                        formatRate(selected.value, locale), pair.quote.currencyCode,
-                                    ),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
+                                val selectedIndex = points.indexOfFirst { it.date.toEpochDay() == selectedDay }
+                                    .takeIf { it >= 0 } ?: points.lastIndex
+                                val selected = points[selectedIndex]
                                 val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-                                Text(
-                                    stringResource(R.string.rate_date, selected.date.format(dateFormatter)),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
+                                Column(
+                                    modifier = Modifier.semantics(mergeDescendants = true) {
+                                        liveRegion = LiveRegionMode.Polite
+                                    },
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            R.string.reference_rate, pair.base.currencyCode,
+                                            formatRate(selected.value, locale), pair.quote.currencyCode,
+                                        ),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        stringResource(R.string.rate_date, selected.date.format(dateFormatter)),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    TextButton(
+                                        enabled = selectedIndex > 0,
+                                        onClick = { selectedDay = points[selectedIndex - 1].date.toEpochDay() },
+                                    ) { Text(stringResource(R.string.chart_previous_date)) }
+                                    TextButton(
+                                        enabled = selectedIndex < points.lastIndex,
+                                        onClick = { selectedDay = points[selectedIndex + 1].date.toEpochDay() },
+                                    ) { Text(stringResource(R.string.chart_next_date)) }
+                                }
                                 ExchangeRateChart(
                                     points, average, start, end, selected, locale, primary, averageColor,
                                     onSelect = { selectedDay = it.date.toEpochDay() },

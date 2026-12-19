@@ -82,6 +82,7 @@ internal fun decodeHistorySnapshot(stored: Properties, requested: FxPair): Histo
             val value = parseHistoryRate(stored.getProperty(date)) ?: return null
             RateObservation(observationDate, value)
         }.sortedBy { it.date }
+        if (observations.isEmpty()) return null
         HistorySnapshot(pair, observations, endDate, fetchedAt)
     } catch (_: DateTimeParseException) {
         null

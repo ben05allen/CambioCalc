@@ -96,5 +96,11 @@ class RateHistoryTest {
         assertFalse(snapshot.isFresh(fetchedAt.minusSeconds(1), today))
     }
 
+    @Test
+    fun previouslySavedEmptyHistoryIsIgnored() {
+        val empty = HistorySnapshot(pair, emptyList(), today, fetchedAt)
+        assertNull(decodeHistorySnapshot(encodeHistorySnapshot(empty), pair))
+    }
+
     private fun observation(date: LocalDate, rate: String) = RateObservation(date, BigDecimal(rate))
 }

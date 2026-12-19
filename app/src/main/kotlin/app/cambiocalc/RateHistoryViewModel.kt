@@ -1,6 +1,6 @@
 package app.cambiocalc
 
-import android.util.LruCache
+import androidx.collection.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,28 +13,33 @@ import java.io.File
 import java.io.IOException
 import java.time.Clock
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal enum class HistoryStatus { LOADING, READY, FAILED, SAVE_FAILED }
+internal enum class HistoryStatus { LOADING, READY, FAILED }
 
 internal data class HistoryState(
     val key: FxPair,
     val snapshot: HistorySnapshot?,
     val status: HistoryStatus,
+    val saveFailed: Boolean = false,
 )
 
 internal class RateHistoryViewModel(
-    private val diskCache: RateHistoryCache,
+    private val readHistory: (FxPair) -> HistorySnapshot?,
+    private val writeHistory: suspend (HistorySnapshot) -> Unit,
+    private val fetchHistory: (FxPair, LocalDate, LocalDate) -> List<RateObservation>,
+    private val clock: Clock = Clock.systemUTC(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     var state by mutableStateOf<HistoryState?>(null)
         private set
 
-    private val clock = Clock.systemUTC()
-    private val cache = LruCache<FxPair, HistorySnapshot>(8)
+    private val cache = LruCache<FxPair, HistoryState>(8)
     private var loadJob: Job? = null
 
     fun load(pair: FxPair, force: Boolean = false) {
@@ -45,46 +50,52 @@ internal class RateHistoryViewModel(
         val previous = cache.get(key)
         val now = clock.instant()
         val end = LocalDate.now(clock)
-        if (!force && previous != null && previous.isFresh(now, end)) {
-            state = HistoryState(key, previous, HistoryStatus.READY)
+        if (!force && previous?.snapshot?.isFresh(now, end) == true) {
+            state = previous
             return
         }
 
-        state = HistoryState(key, previous, HistoryStatus.LOADING)
+        state = previous?.copy(status = HistoryStatus.LOADING) ?: HistoryState(key, null, HistoryStatus.LOADING)
         loadJob = viewModelScope.launch {
-            val saved = previous ?: withContext(Dispatchers.IO) { diskCache.read(pair) }
+            val saved = previous ?: withContext(ioDispatcher) { readHistory(pair) }
+                ?.let { HistoryState(key, it, HistoryStatus.READY) }
             if (saved != null) {
                 cache.put(key, saved)
-                if (!force && saved.isFresh(clock.instant(), end)) {
-                    state = HistoryState(key, saved, HistoryStatus.READY)
+                if (!force && saved.snapshot?.isFresh(clock.instant(), end) == true) {
+                    state = saved
                     return@launch
                 }
-                state = HistoryState(key, saved, HistoryStatus.LOADING)
+                state = saved.copy(status = HistoryStatus.LOADING)
             }
 
             val snapshot = try {
                 // Include enough earlier dates to calculate a full rolling window
                 // at the beginning of even the longest visible period.
                 val from = ChartPeriod.YEAR.startDate(end).minusDays(MAX_AVERAGE_DAYS.toLong() - 1)
-                withContext(Dispatchers.IO) {
-                    val sourcePair = saved?.pair ?: pair
-                    val observations = FrankfurterRateSource.fetchHistory(sourcePair, from, end)
+                withContext(ioDispatcher) {
+                    val sourcePair = saved?.snapshot?.pair ?: pair
+                    val observations = fetchHistory(sourcePair, from, end)
+                    if (observations.isEmpty()) throw IOException("No usable rate history returned")
                     HistorySnapshot(sourcePair, observations, end, clock.instant())
                 }
             } catch (_: IOException) {
                 coroutineContext.ensureActive()
-                state = HistoryState(key, saved, HistoryStatus.FAILED)
+                val failed = saved?.copy(status = HistoryStatus.FAILED)
+                    ?: HistoryState(key, null, HistoryStatus.FAILED)
+                if (failed.snapshot != null) cache.put(key, failed)
+                state = failed
                 return@launch
             }
-            val status = try {
-                withContext(Dispatchers.IO) { diskCache.write(snapshot) }
-                HistoryStatus.READY
+            val saveFailed = try {
+                withContext(ioDispatcher) { writeHistory(snapshot) }
+                false
             } catch (_: IOException) {
                 coroutineContext.ensureActive()
-                HistoryStatus.SAVE_FAILED
+                true
             }
-            cache.put(key, snapshot)
-            state = HistoryState(key, snapshot, status)
+            val ready = HistoryState(key, snapshot, HistoryStatus.READY, saveFailed)
+            cache.put(key, ready)
+            state = ready
         }
     }
 
@@ -93,7 +104,8 @@ internal class RateHistoryViewModel(
             initializer {
                 val application = checkNotNull(this[APPLICATION_KEY])
                 val directory = File(application.noBackupFilesDir, "${FrankfurterRateSource.id}-history")
-                RateHistoryViewModel(RateHistoryCache(directory))
+                val diskCache = RateHistoryCache(directory)
+                RateHistoryViewModel(diskCache::read, diskCache::write, FrankfurterRateSource::fetchHistory)
             }
         }
     }

@@ -8,11 +8,10 @@ internal class CostThresholds private constructor(
     val pleasedBelowPercent: BigDecimal,
     val fairBelowPercent: BigDecimal,
 ) {
-    fun assess(shareOfAmountPaid: BigDecimal): CostAssessment {
-        val percent = shareOfAmountPaid.movePointRight(2)
+    fun assess(shareOfAmountPaid: DecimalRatio): CostAssessment {
         return when {
-            percent < pleasedBelowPercent -> CostAssessment.PLEASED
-            percent < fairBelowPercent -> CostAssessment.FAIR
+            shareOfAmountPaid < pleasedBelowPercent.movePointLeft(2) -> CostAssessment.PLEASED
+            shareOfAmountPaid < fairBelowPercent.movePointLeft(2) -> CostAssessment.FAIR
             else -> CostAssessment.EXPENSIVE
         }
     }

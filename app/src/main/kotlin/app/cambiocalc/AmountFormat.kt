@@ -2,7 +2,6 @@ package app.cambiocalc
 
 import java.math.BigDecimal
 import java.math.MathContext
-import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
@@ -50,21 +49,24 @@ private fun String.decimalDigits(): String? = buildString(length) {
     }
 }
 
-internal fun formatMoney(amount: BigDecimal, currency: Currency, locale: Locale): String =
+internal fun formatMoney(amount: DecimalRatio, currency: Currency, locale: Locale): String =
     NumberFormat.getCurrencyInstance(locale).apply {
         this.currency = currency
         minimumFractionDigits = currency.defaultFractionDigits
         maximumFractionDigits = currency.defaultFractionDigits
-    }.format(amount.setScale(currency.defaultFractionDigits, RoundingMode.HALF_UP))
+    }.format(amount.rounded(currency.defaultFractionDigits))
 
-internal fun formatShare(share: BigDecimal, locale: Locale): String =
+internal fun formatShare(share: DecimalRatio, locale: Locale): String =
     NumberFormat.getPercentInstance(locale).apply {
         minimumFractionDigits = 2
         maximumFractionDigits = 2
-    }.format(share.setScale(4, RoundingMode.HALF_UP))
+    }.format(share.rounded(4))
 
-internal fun formatRate(rate: BigDecimal, locale: Locale): String {
-    val shownRate = rate.round(MathContext(6)).stripTrailingZeros()
+internal fun formatRate(rate: BigDecimal, locale: Locale): String =
+    formatRate(DecimalRatio(rate), locale)
+
+internal fun formatRate(rate: DecimalRatio, locale: Locale): String {
+    val shownRate = rate.numerator.divide(rate.denominator, MathContext(6)).stripTrailingZeros()
     return NumberFormat.getNumberInstance(locale).apply {
         maximumFractionDigits = shownRate.scale().coerceAtLeast(0)
     }.format(shownRate)

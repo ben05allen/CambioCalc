@@ -25,21 +25,26 @@ class RatesTest {
     @Test
     fun crossRatesWorkInBothDirectionsAndKeepBothDates() {
         val forward = requireNotNull(table.referenceRate(eur, jpy))
-        assertEquals("200", forward.value.toPlainString())
+        assertEquals(DecimalRatio(BigDecimal("160"), BigDecimal("0.8")), forward.value)
+        assertEquals(0, forward.value.compareTo(BigDecimal("200")))
         assertEquals(eurDate, forward.paidDate)
         assertEquals(jpyDate, forward.receivedDate)
-        assertEquals(ReferenceRate(BigDecimal("0.005"), jpyDate, eurDate), table.referenceRate(jpy, eur))
+        val reverse = requireNotNull(table.referenceRate(jpy, eur))
+        assertEquals(ReferenceRate(DecimalRatio(BigDecimal("0.8"), BigDecimal("160")), jpyDate, eurDate), reverse)
+        assertEquals(0, reverse.value.compareTo(BigDecimal("0.005")))
     }
 
     @Test
     fun usdUsesUnitRateAndTheOtherCurrencyDate() {
-        assertEquals(ReferenceRate(BigDecimal("160"), null, jpyDate), table.referenceRate(usdCurrency, jpy))
-        assertEquals(ReferenceRate(BigDecimal("1.25"), eurDate, null), table.referenceRate(eur, usdCurrency))
+        assertEquals(ReferenceRate(DecimalRatio(BigDecimal("160")), null, jpyDate), table.referenceRate(usdCurrency, jpy))
+        val reverse = requireNotNull(table.referenceRate(eur, usdCurrency))
+        assertEquals(ReferenceRate(DecimalRatio(BigDecimal.ONE, BigDecimal("0.8")), eurDate, null), reverse)
+        assertEquals(0, reverse.value.compareTo(BigDecimal("1.25")))
     }
 
     @Test
     fun identicalCurrenciesNeedNoRateDateAndMissingCurrenciesHaveNoQuote() {
-        assertEquals(ReferenceRate(BigDecimal.ONE, null, null), table.referenceRate(eur, eur))
+        assertEquals(ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null), table.referenceRate(eur, eur))
         assertEquals(listOf(eur, jpy, usdCurrency), table.currencies)
         assertNull(table.referenceRate(Currency.getInstance("GBP"), jpy))
     }

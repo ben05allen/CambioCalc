@@ -1,7 +1,6 @@
 package app.cambiocalc
 
 import java.math.BigDecimal
-import java.math.MathContext
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -24,7 +23,7 @@ internal data class RateSnapshot(val table: UsdRateTable, val fetchedAt: Instant
 internal data class UsdQuote(val unitsPerDollar: BigDecimal, val date: LocalDate)
 
 internal data class ReferenceRate(
-    val value: BigDecimal,
+    val value: DecimalRatio,
     val paidDate: LocalDate?,
     val receivedDate: LocalDate?,
 )
@@ -38,10 +37,10 @@ internal class UsdRateTable(val quotes: Map<Currency, UsdQuote>) {
         val paidPerDollar = paidQuote?.unitsPerDollar ?: BigDecimal.ONE
         val receivedPerDollar = receivedQuote?.unitsPerDollar ?: BigDecimal.ONE
 
-        if (paid == received) return ReferenceRate(BigDecimal.ONE, null, null)
+        if (paid == received) return ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null)
 
         return ReferenceRate(
-            value = receivedPerDollar.divide(paidPerDollar, MathContext.DECIMAL128),
+            value = DecimalRatio(receivedPerDollar, paidPerDollar),
             paidDate = paidQuote?.date,
             receivedDate = receivedQuote?.date,
         )
