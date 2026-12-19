@@ -4,7 +4,7 @@ CambioCalc is a free native Android calculator for estimating the cost of a curr
 
 ## Run the app
 
-Open this folder in Android Studio with JDK 17 and Android SDK 35 installed. Run the `app` configuration on an emulator or device running Android 8.0 or newer. From the command line, the Gradle wrapper builds the debug APK and runs the calculator tests.
+Open this folder in Android Studio with JDK 17, Android SDK 36 and Android SDK Build Tools 36.0.0 installed. Run the `app` configuration on an emulator or device running Android 8.0 or newer. From the command line, the Gradle wrapper builds the debug APK and runs the calculator tests.
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
