@@ -16,6 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,10 +43,12 @@ import java.util.Locale
 @Composable
 internal fun SettingsScreen(
     thresholds: CostThresholds,
+    themeMode: ThemeMode,
     locale: Locale,
     onDismiss: () -> Unit,
-    onSave: (CostThresholds) -> Unit,
+    onSave: (CostThresholds, ThemeMode) -> Unit,
 ) {
+    var selectedTheme by rememberSaveable { mutableStateOf(themeMode) }
     var pleasedText by rememberSaveable {
         mutableStateOf(formatThreshold(thresholds.pleasedBelowPercent, locale))
     }
@@ -75,6 +80,26 @@ internal fun SettingsScreen(
                         style = MaterialTheme.typography.headlineSmall,
                     )
                     TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+                }
+                Text(
+                    text = stringResource(R.string.settings_appearance),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        val label = when (mode) {
+                            ThemeMode.LIGHT -> R.string.settings_theme_light
+                            ThemeMode.DARK -> R.string.settings_theme_dark
+                            ThemeMode.DEVICE -> R.string.settings_theme_device
+                        }
+                        SegmentedButton(
+                            selected = selectedTheme == mode,
+                            onClick = { selectedTheme = mode },
+                            shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                            icon = {},
+                        ) { Text(stringResource(label)) }
+                    }
                 }
                 Text(
                     text = stringResource(R.string.settings_cost_thresholds),
@@ -125,12 +150,13 @@ internal fun SettingsScreen(
                     )
                 }
                 Button(
-                    onClick = { validThresholds?.let(onSave) },
+                    onClick = { validThresholds?.let { onSave(it, selectedTheme) } },
                     enabled = validThresholds != null,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.settings_save)) }
                 TextButton(
                     onClick = {
+                        selectedTheme = ThemeMode.DEVICE
                         pleasedText = formatThreshold(CostThresholds.Default.pleasedBelowPercent, locale)
                         fairText = formatThreshold(CostThresholds.Default.fairBelowPercent, locale)
                     },

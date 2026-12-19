@@ -31,6 +31,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 - Tap the chart icon to see exchange rate history for the selected pair. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
 - With only the amount paid, show the amount it would buy at the reference rate. With both amounts, show **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - Put a currency toggle next to the cost. Switching between the left and right currencies changes the displayed cost amount. The percentage always uses the total paid as its basis.
+- Open **Settings** to choose **Light**, **Dark**, or **Device** appearance and tap **Save settings**. Device appearance follows Android's light or dark mode and is the default.
 
 ## Cost calculation
 
@@ -98,7 +99,7 @@ The app icon uses the owl wearing round glasses and holding a calculator, surrou
 | Thoughtful | Cost of at least 2% and below 4%. | “Fair” |
 | Concerned | Cost of 4% or more. | “Expensive” |
 
-These are the default thresholds. Open **Settings** to customize either cutoff and tap **Save settings** to return to the calculator. The thresholds are percentages from 0 to 100, with the pleased threshold lower than the fair threshold. **Reset to defaults** restores 2% and 4% for saving. The choices are stored on the device. Assess the unrounded cost percentage and show the monetary cost, percentage and an accessible text label alongside the owl’s expression. Use a neutral expression while waiting for enough information to calculate the cost.
+These are the default thresholds. Open **Settings** to customize either cutoff and tap **Save settings** to return to the calculator. The thresholds are percentages from 0 to 100, with the pleased threshold lower than the fair threshold. **Reset to defaults** restores 2% and 4% and Device appearance for saving. The choices are stored on the device. Assess the unrounded cost percentage and show the monetary cost, percentage and an accessible text label alongside the owl’s expression. Use a neutral expression while waiting for enough information to calculate the cost.
 
 A negative cost always produces the pleased expression, even when the pleased threshold is set to 0%.
 

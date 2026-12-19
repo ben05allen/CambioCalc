@@ -2,6 +2,7 @@ package app.cambiocalc
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -114,22 +116,40 @@ class MainActivity : ComponentActivity() {
     private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
     private val history by viewModels<RateHistoryViewModel> { RateHistoryViewModel.Factory }
     private val thresholdSettings by lazy { ThresholdSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
+    private val themeSettings by lazy { ThemeSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
     private val recentCurrencySettings by lazy { RecentCurrencySettings(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors) {
-                var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
-                var recentCurrencies by remember { mutableStateOf(recentCurrencySettings.read()) }
+            var themeMode by remember { mutableStateOf(themeSettings.read()) }
+            var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
+            var recentCurrencies by remember { mutableStateOf(recentCurrencySettings.read()) }
+            val darkTheme = themeMode.isDark(isSystemInDarkTheme())
+            LaunchedEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        lightScrim = Color.Transparent.toArgb(),
+                        darkScrim = Color.Transparent.toArgb(),
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        lightScrim = lightColors.background.toArgb(),
+                        darkScrim = darkColors.background.toArgb(),
+                    ) { darkTheme },
+                )
+            }
+            MaterialTheme(colorScheme = if (darkTheme) darkColors else lightColors) {
                 CalculatorScreen(
                     rates = rates,
                     history = history,
                     thresholds = thresholds,
-                    onThresholdsChange = {
-                        thresholdSettings.save(it)
-                        thresholds = it
+                    themeMode = themeMode,
+                    onSaveSettings = { updatedThresholds, updatedTheme ->
+                        thresholdSettings.save(updatedThresholds)
+                        themeSettings.save(updatedTheme)
+                        thresholds = updatedThresholds
+                        themeMode = updatedTheme
                     },
                     recentCurrencyCodes = recentCurrencies,
                     onCurrencySelected = { recentCurrencies = recentCurrencySettings.recordSelection(it) },
@@ -151,7 +171,8 @@ private fun CalculatorScreen(
     rates: RatesViewModel,
     history: RateHistoryViewModel,
     thresholds: CostThresholds,
-    onThresholdsChange: (CostThresholds) -> Unit,
+    themeMode: ThemeMode,
+    onSaveSettings: (CostThresholds, ThemeMode) -> Unit,
     recentCurrencyCodes: List<String>,
     onCurrencySelected: (Currency) -> Unit,
 ) {
@@ -196,10 +217,11 @@ private fun CalculatorScreen(
         BackHandler(onBack = dismiss)
         SettingsScreen(
             thresholds = thresholds,
+            themeMode = themeMode,
             locale = locale,
             onDismiss = dismiss,
-            onSave = {
-                onThresholdsChange(it)
+            onSave = { updatedThresholds, updatedTheme ->
+                onSaveSettings(updatedThresholds, updatedTheme)
                 dismiss()
             },
         )
