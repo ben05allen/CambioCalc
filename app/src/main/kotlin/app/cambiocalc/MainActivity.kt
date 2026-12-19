@@ -466,7 +466,6 @@ private fun AmountFields(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (stackFields) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
