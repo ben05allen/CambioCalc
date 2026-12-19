@@ -5,6 +5,8 @@
     <string name="picker_received">Currency received</string>
     <string name="selected_currency">%1$s, %2$s</string>
     <string name="search_currency">Search by currency or code</string>
+    <string name="recent_currencies">Recent currencies</string>
+    <string name="other_currencies">Other currencies</string>
     <string name="no_currencies">No matching currencies.</string>
     <string name="amount_paid">You paid</string>
     <string name="amount_received">You received</string>

@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
     private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
     private val history by viewModels<RateHistoryViewModel> { RateHistoryViewModel.Factory }
     private val thresholdSettings by lazy { ThresholdSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
+    private val recentCurrencySettings by lazy { RecentCurrencySettings(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors) {
                 var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
+                var recentCurrencies by remember { mutableStateOf(recentCurrencySettings.read()) }
                 CalculatorScreen(
                     ratesState = rates.state,
                     onRefresh = rates::refresh,
@@ -129,6 +131,8 @@ class MainActivity : ComponentActivity() {
                         thresholdSettings.save(it)
                         thresholds = it
                     },
+                    recentCurrencyCodes = recentCurrencies,
+                    onCurrencySelected = { recentCurrencies = recentCurrencySettings.recordSelection(it) },
                 )
             }
         }
@@ -149,6 +153,8 @@ private fun CalculatorScreen(
     history: RateHistoryViewModel,
     thresholds: CostThresholds,
     onThresholdsChange: (CostThresholds) -> Unit,
+    recentCurrencyCodes: List<String>,
+    onCurrencySelected: (Currency) -> Unit,
 ) {
     var paidCode by rememberSaveable { mutableStateOf("EUR") }
     var receivedCode by rememberSaveable { mutableStateOf("JPY") }
@@ -206,9 +212,11 @@ private fun CalculatorScreen(
             title = stringResource(if (isPaid) R.string.picker_paid else R.string.picker_received),
             selected = if (isPaid) paidCurrency else receivedCurrency,
             currencies = table.currencies,
+            recentCurrencyCodes = recentCurrencyCodes,
             locale = locale,
             onDismiss = dismiss,
             onSelect = { currency ->
+                onCurrencySelected(currency)
                 if (isPaid && currency != paidCurrency) {
                     paidText = ""
                     paidCode = currency.currencyCode

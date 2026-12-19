@@ -25,6 +25,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - **You paid** on the left is the total in the source currency, including any fees paid in that currency. **You received** on the right is the net amount in the destination currency.
 - Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
+- Both pickers show up to five recently selected currencies at the top, most recent first, followed by the other currencies in code order. Recent selections are shared between the pickers and saved on the device.
 - Tap the exchange arrows between the currencies and amounts to switch the two sides and recalculate the result in the opposite direction.
 - Tap the chart icon to see exchange rate history for the selected pair. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
 - With only the amount paid, show the amount it would buy at the reference rate. With both amounts, show **Cost vs. reference rate** and the cost as a percentage of the total paid.

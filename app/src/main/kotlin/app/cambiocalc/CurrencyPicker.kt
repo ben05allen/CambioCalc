@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,17 +67,15 @@ internal fun CurrencySelectionScreen(
     title: String,
     selected: Currency,
     currencies: List<Currency>,
+    recentCurrencyCodes: List<String>,
     locale: Locale,
     onDismiss: () -> Unit,
     onSelect: (Currency) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val term = query.trim()
-    val options = remember(currencies, locale, term) {
-        currencies.filter { currency ->
-            currency.currencyCode.contains(term, ignoreCase = true) ||
-                currency.getDisplayName(locale).contains(term, ignoreCase = true)
-        }
+    val options = remember(currencies, recentCurrencyCodes, locale, term) {
+        currencyPickerOptions(currencies, recentCurrencyCodes, locale, term)
     }
 
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -103,24 +102,28 @@ internal fun CurrencySelectionScreen(
                     label = { Text(stringResource(R.string.search_currency)) },
                     singleLine = true,
                 )
-                if (options.isEmpty()) {
+                if (options.recent.isEmpty() && options.other.isEmpty()) {
                     Text(stringResource(R.string.no_currencies), Modifier.padding(vertical = 12.dp))
                 } else {
                     key(term) {
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().weight(1f).selectableGroup(),
                         ) {
-                            items(options, key = { it.currencyCode }) { currency ->
-                                ListItem(
-                                    headlineContent = { Text(currency.currencyCode) },
-                                    supportingContent = { Text(currency.getDisplayName(locale)) },
-                                    trailingContent = { RadioButton(currency == selected, onClick = null) },
-                                    modifier = Modifier.selectable(
-                                        selected = currency == selected,
-                                        role = Role.RadioButton,
-                                        onClick = { onSelect(currency) },
-                                    ),
-                                )
+                            if (options.recent.isNotEmpty()) {
+                                item(key = "recent") {
+                                    CurrencySectionHeading(stringResource(R.string.recent_currencies))
+                                }
+                                items(options.recent, key = { it.currencyCode }) { currency ->
+                                    CurrencyOption(currency, currency == selected, locale, onSelect)
+                                }
+                                if (options.other.isNotEmpty()) {
+                                    item(key = "other") {
+                                        CurrencySectionHeading(stringResource(R.string.other_currencies))
+                                    }
+                                }
+                            }
+                            items(options.other, key = { it.currencyCode }) { currency ->
+                                CurrencyOption(currency, currency == selected, locale, onSelect)
                             }
                         }
                     }
@@ -128,4 +131,45 @@ internal fun CurrencySelectionScreen(
             }
         }
     }
+}
+
+internal data class CurrencyPickerOptions(val recent: List<Currency>, val other: List<Currency>)
+
+internal fun currencyPickerOptions(
+    currencies: List<Currency>,
+    recentCurrencyCodes: List<String>,
+    locale: Locale,
+    term: String,
+): CurrencyPickerOptions {
+    val matches = currencies.filter { currency ->
+        currency.currencyCode.contains(term, ignoreCase = true) ||
+            currency.getDisplayName(locale).contains(term, ignoreCase = true)
+    }
+    val byCode = matches.associateBy { it.currencyCode }
+    val recent = recentCurrencyCodes.mapNotNull { byCode[it] }
+    return CurrencyPickerOptions(recent, matches - recent.toSet())
+}
+
+@Composable
+private fun CurrencySectionHeading(title: String) {
+    Text(
+        title,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun CurrencyOption(currency: Currency, selected: Boolean, locale: Locale, onSelect: (Currency) -> Unit) {
+    ListItem(
+        headlineContent = { Text(currency.currencyCode) },
+        supportingContent = { Text(currency.getDisplayName(locale)) },
+        trailingContent = { RadioButton(selected, onClick = null) },
+        modifier = Modifier.selectable(
+            selected = selected,
+            role = Role.RadioButton,
+            onClick = { onSelect(currency) },
+        ),
+    )
 }
