@@ -27,6 +27,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 - Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
 - Both pickers show up to five recently selected currencies at the top, most recent first, followed by the other currencies in code order. Recent selections are shared between the pickers and saved on the device.
 - Tap the exchange arrows between the currencies and amounts to switch the two sides and recalculate the result in the opposite direction.
+- Tap **Latest** under **Transaction date** to choose the date of a past exchange. The calculator keeps both amounts and uses the selected day's reference rates. Tap **Use latest** to switch back.
 - Tap the chart icon to see exchange rate history for the selected pair. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
 - With only the amount paid, show the amount it would buy at the reference rate. With both amounts, show **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - Put a currency toggle next to the cost. Switching between the left and right currencies changes the displayed cost amount. The percentage always uses the total paid as its basis.
@@ -61,9 +62,9 @@ To try offline mode, open the app while connected, wait for rates to load, then 
 
 The one-hour interval is an app policy. Frankfurter encourages caching and rate-limits requests. [Frankfurter API FAQ](https://frankfurter.dev/#faq)
 
-## Historical transaction rates (planned)
+## Historical transaction rates
 
-The calculator currently uses the latest rates. A future calendar picker will let the user select a transaction date or return to **Latest**.
+The calculator starts with the latest rates. Tap the selector under **Transaction date** to open the calendar, choose the transaction date, and tap **Apply**. Tap **Use latest** to return to the latest available rates.
 
 Keep weekends and holidays selectable. Frankfurter can publish a blended rate on those dates, and its dated query can carry an earlier rate forward when a currency has no observation on the requested date. Use the dates returned by the API to decide what to display. [Frankfurter date methodology](https://frankfurter.dev/methodology/#dates-weekends-and-revisions)
 
@@ -73,14 +74,14 @@ Keep weekends and holidays selectable. Frankfurter can publish a blended rate on
 | One or more required rates come from an earlier date | Mark the cost **Estimated**. Show the selected date and the actual reference date, with each currency’s date if they differ. |
 | A required rate is unavailable | Show **“No reference rate available for this pair on this date.”** Keep both amounts and offer **Change date** or **Use latest**. |
 
-Cache historical tables by the requested date and retain the returned date for each rate. A cached table can be reused offline. If an uncached date cannot be loaded while offline, show that the rates for that date are unavailable offline and keep the entered amounts.
+Historical tables are cached by the requested date with the returned date for each rate. The calculator reuses a saved table immediately and refreshes it after one hour, retaining the saved data if the refresh fails. Each time it saves a historical table, it keeps up to 365 recently used historical dates. If an uncached date cannot be loaded while offline, the calculator reports that saved rates are unavailable and keeps the entered amounts.
 
 ### Dates and time zones
 
 Frankfurter v2 uses calendar value dates for rates. Providers set those dates according to their own schedules. Frankfurter rolls over its **Latest** query at midnight UTC. [Frankfurter calendar dates](https://frankfurter.dev/methodology/#calendar-value-dates)
 
 - **Latest** requests rates without a `date` parameter and displays the reference dates returned by Frankfurter. A change in the device’s calendar date leaves the one-hour cache timer running.
-- **Historical (planned)** sends the exact calendar date the user picks as an ISO date such as `2026-12-19`. Store the selected date and the returned rate dates as `LocalDate` values. If reading Compose’s `selectedDateMillis`, recover the calendar date in UTC because Compose encodes the selection as midnight UTC. [Android DatePickerState](https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerState)
+- **Historical** sends the exact calendar date the user picks as an ISO date such as `2026-12-19`. The selected date and the returned rate dates are stored as `LocalDate` values. The calendar date is recovered from Compose's `selectedDateMillis` in UTC because Compose encodes the selection as midnight UTC. [Android DatePickerState](https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerState)
 - **Last checked** is a timestamp. Store it as an `Instant`, measure cache age as elapsed time, and show the timestamp in the user’s current device time zone.
 
 For example, 9:00 a.m. on Saturday, December 19, 2026 in Wellington is 8:00 p.m. on Friday in UTC. If **Latest** returns a Friday rate, display **“Reference rate from Friday, Dec 18.”** If the user picks Saturday in the date picker, send `date=2026-12-19` and apply the historical fallback rules to the response. A historical lookup gives a daily reference estimate for the transaction. [New Zealand daylight time](https://www.aip.net.nz/assets/AIP/General-GEN/2-TABLES-AND-CODES/GEN_2.7.pdf#page=1)

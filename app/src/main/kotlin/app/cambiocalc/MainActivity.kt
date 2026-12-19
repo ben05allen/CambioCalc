@@ -68,6 +68,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -123,8 +124,7 @@ class MainActivity : ComponentActivity() {
                 var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
                 var recentCurrencies by remember { mutableStateOf(recentCurrencySettings.read()) }
                 CalculatorScreen(
-                    ratesState = rates.state,
-                    onRefresh = rates::refresh,
+                    rates = rates,
                     history = history,
                     thresholds = thresholds,
                     onThresholdsChange = {
@@ -148,8 +148,7 @@ private enum class CurrencySide { PAID, RECEIVED }
 
 @Composable
 private fun CalculatorScreen(
-    ratesState: RatesState,
-    onRefresh: () -> Unit,
+    rates: RatesViewModel,
     history: RateHistoryViewModel,
     thresholds: CostThresholds,
     onThresholdsChange: (CostThresholds) -> Unit,
@@ -181,6 +180,8 @@ private fun CalculatorScreen(
     val scrollState = rememberScrollState()
     val paidCurrency = Currency.getInstance(paidCode)
     val receivedCurrency = Currency.getInstance(receivedCode)
+    val ratesState = rates.state
+    val selectedDate = rates.selectedDate
     if (showingChart && paidCurrency != receivedCurrency) {
         val dismiss = { showingChart = false }
         BackHandler(onBack = dismiss)
@@ -189,6 +190,7 @@ private fun CalculatorScreen(
     }
     val ready = ratesState as? RatesState.Ready
     val table = ready?.snapshot?.table
+    val currencies = rates.currencies
     if (showingSettings) {
         val dismiss = { showingSettings = false }
         BackHandler(onBack = dismiss)
@@ -204,14 +206,14 @@ private fun CalculatorScreen(
         return
     }
     val editing = editingCurrency
-    if (editing != null && table != null) {
+    if (editing != null && currencies.isNotEmpty()) {
         val isPaid = editing == CurrencySide.PAID
         val dismiss = { editingCurrency = null }
         BackHandler(onBack = dismiss)
         CurrencySelectionScreen(
             title = stringResource(if (isPaid) R.string.picker_paid else R.string.picker_received),
             selected = if (isPaid) paidCurrency else receivedCurrency,
-            currencies = table.currencies,
+            currencies = currencies,
             recentCurrencyCodes = recentCurrencyCodes,
             locale = locale,
             onDismiss = dismiss,
@@ -231,6 +233,7 @@ private fun CalculatorScreen(
     }
 
     val rate = table?.referenceRate(paidCurrency, receivedCurrency)
+    val estimated = selectedDate != null && rate?.isEstimatedFor(selectedDate) == true
     val paid = parseAmount(paidText, paidCurrency, locale)?.takeIf { it.signum() > 0 }
     val received = parseAmount(receivedText, receivedCurrency, locale)
     val paidInvalid = paidText.isNotBlank() && paid == null
@@ -270,7 +273,7 @@ private fun CalculatorScreen(
                     }
                 }
                 AmountFields(
-                    canChooseCurrency = table != null,
+                    canChooseCurrency = currencies.isNotEmpty(),
                     paidCurrency = paidCurrency,
                     receivedCurrency = receivedCurrency,
                     onChoosePaidCurrency = { editingCurrency = CurrencySide.PAID },
@@ -303,8 +306,13 @@ private fun CalculatorScreen(
                     paidInvalid = paidInvalid,
                     receivedInvalid = receivedInvalid,
                 )
-                Column {
-                    RateSummary(ratesState, rate, paidCurrency, receivedCurrency, locale)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TransactionDatePicker(
+                        selectedDate = selectedDate,
+                        locale = locale,
+                        onDateSelected = rates::selectDate,
+                    )
+                    RateSummary(ratesState, rate, paidCurrency, receivedCurrency, selectedDate, locale)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -312,7 +320,7 @@ private fun CalculatorScreen(
                     ) {
                         if (ratesState != RatesState.Loading) {
                             val refreshing = ready?.status == RateStatus.REFRESHING
-                            TextButton(onClick = onRefresh, enabled = !refreshing) {
+                            TextButton(onClick = rates::refresh, enabled = !refreshing) {
                                 Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
                             }
                         }
@@ -342,6 +350,7 @@ private fun CalculatorScreen(
                         locale = locale,
                         thresholds = thresholds,
                         amountsSettled = settledAmountEdit == amountEditCount,
+                        estimated = estimated,
                     )
                 }
             }
@@ -471,6 +480,7 @@ private fun RateSummary(
     rate: ReferenceRate?,
     paidCurrency: Currency,
     receivedCurrency: Currency,
+    selectedDate: LocalDate?,
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
@@ -488,11 +498,20 @@ private fun RateSummary(
         }
         val ready = state as? RatesState.Ready
         if (rate != null && ready != null && paidCurrency != receivedCurrency) {
-            RateDateLabel(rate, paidCurrency, receivedCurrency, locale, ready.snapshot.fetchedAt)
+            RateDateLabel(rate, paidCurrency, receivedCurrency, selectedDate, locale, ready.snapshot.fetchedAt)
+            if (selectedDate != null && rate.isEstimatedFor(selectedDate)) {
+                Text(
+                    text = stringResource(R.string.historical_rate_estimated),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
             val message = when {
                 state == RatesState.Loading -> R.string.rates_loading
+                state == RatesState.Failed && selectedDate != null -> R.string.historical_rates_failed
                 state == RatesState.Failed -> R.string.rates_failed
+                rate == null && selectedDate != null -> R.string.historical_rate_unavailable
                 rate == null -> R.string.rate_unavailable
                 else -> R.string.same_currency
             }
@@ -523,6 +542,7 @@ private fun RateDateLabel(
     rate: ReferenceRate,
     paidCurrency: Currency,
     receivedCurrency: Currency,
+    selectedDate: LocalDate?,
     locale: Locale,
     fetchedAt: Instant,
 ) {
@@ -575,7 +595,10 @@ private fun RateDateLabel(
             title = { Text(stringResource(R.string.rate_date_explanation_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.rate_date_explanation))
+                    Text(stringResource(
+                        if (selectedDate == null) R.string.rate_date_explanation
+                        else R.string.historical_rate_date_explanation,
+                    ))
                     Text(stringResource(R.string.rates_last_fetched, localFetchTime))
                 }
             },
@@ -649,6 +672,7 @@ private fun CostResult(
     locale: Locale,
     thresholds: CostThresholds,
     amountsSettled: Boolean,
+    estimated: Boolean,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -663,7 +687,7 @@ private fun CostResult(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(R.string.cost_label),
+                text = stringResource(if (estimated && cost != null) R.string.estimated_cost_label else R.string.cost_label),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )

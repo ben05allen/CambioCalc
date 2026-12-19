@@ -45,8 +45,23 @@ class RatesTest {
     @Test
     fun identicalCurrenciesNeedNoRateDateAndMissingCurrenciesHaveNoQuote() {
         assertEquals(ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null), table.referenceRate(eur, eur))
+        val empty = UsdRateTable(emptyMap())
+        assertEquals(ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null), empty.referenceRate(eur, eur))
+        assertNull(empty.referenceRate(eur, jpy))
         assertEquals(listOf(eur, jpy, usdCurrency), table.currencies)
         assertNull(table.referenceRate(Currency.getInstance("GBP"), jpy))
+    }
+
+    @Test
+    fun historicalEstimateUsesTheObservationDatesOfTheRequiredCurrencies() {
+        val exact = requireNotNull(table.referenceRate(usdCurrency, jpy))
+        val mixed = requireNotNull(table.referenceRate(eur, jpy))
+        val reversed = requireNotNull(table.referenceRate(jpy, eur))
+        assertFalse(exact.isEstimatedFor(jpyDate))
+        assertTrue(exact.isEstimatedFor(jpyDate.plusDays(1)))
+        assertTrue(mixed.isEstimatedFor(jpyDate))
+        assertTrue(reversed.isEstimatedFor(jpyDate))
+        assertFalse(requireNotNull(table.referenceRate(eur, eur)).isEstimatedFor(jpyDate))
     }
 
     @Test

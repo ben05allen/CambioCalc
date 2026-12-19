@@ -34,6 +34,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     // The coroutines BOM keeps the test library aligned with the runtime.
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
 }

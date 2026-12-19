@@ -13,6 +13,7 @@ private val rateCacheLifetime = Duration.ofHours(1)
 internal interface FxRateSource {
     val id: String
     fun fetchLatest(): UsdRateTable
+    fun fetchHistorical(date: LocalDate): UsdRateTable
 }
 
 internal data class RateSnapshot(val table: UsdRateTable, val fetchedAt: Instant) {
@@ -26,18 +27,21 @@ internal data class ReferenceRate(
     val value: DecimalRatio,
     val paidDate: LocalDate?,
     val receivedDate: LocalDate?,
-)
+) {
+    fun isEstimatedFor(date: LocalDate): Boolean =
+        listOfNotNull(paidDate, receivedDate).any { it < date }
+}
 
 internal class UsdRateTable(val quotes: Map<Currency, UsdQuote>) {
     val currencies = (quotes.keys + usdCurrency).sortedBy { it.currencyCode }
 
     fun referenceRate(paid: Currency, received: Currency): ReferenceRate? {
+        if (paid == received) return ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null)
+
         val paidQuote = if (paid == usdCurrency) null else quotes[paid] ?: return null
         val receivedQuote = if (received == usdCurrency) null else quotes[received] ?: return null
         val paidPerDollar = paidQuote?.unitsPerDollar ?: BigDecimal.ONE
         val receivedPerDollar = receivedQuote?.unitsPerDollar ?: BigDecimal.ONE
-
-        if (paid == received) return ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null)
 
         return ReferenceRate(
             value = DecimalRatio(receivedPerDollar, paidPerDollar),

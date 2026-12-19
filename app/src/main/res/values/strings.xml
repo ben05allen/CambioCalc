@@ -25,6 +25,15 @@
     <string name="rate_date_explanation_title">About the rate date</string>
     <string name="rate_date_explanation">Frankfurter starts a new day for its latest rate lookup at midnight UTC (GMT). The reference date can differ from the date on your device.</string>
     <string name="rates_loading">Loading Frankfurter rates…</string>
+    <string name="transaction_date">Transaction date</string>
+    <string name="rate_latest">Latest</string>
+    <string name="change_rate_date_accessibility">Change date, %1$s</string>
+    <string name="use_latest_rates">Use latest</string>
+    <string name="apply_rate_date">Apply</string>
+    <string name="historical_rate_unavailable">No reference rate available for this pair on this date.</string>
+    <string name="historical_rates_failed">Couldn’t load rates for this date. No saved rates are available offline. Check your connection and try again.</string>
+    <string name="historical_rate_date_explanation">Frankfurter can use rates from earlier days when a currency has no observation for the selected date. The cost is estimated if an earlier rate is used.</string>
+    <string name="historical_rate_estimated">Estimated using earlier reference rates.</string>
     <string name="rates_failed">Couldn’t load Frankfurter rates. Check your connection and try again.</string>
     <string name="refresh_rates">Refresh rates</string>
     <string name="rates_refreshing">Refreshing…</string>
@@ -36,6 +45,7 @@
     <string name="same_currency">Both amounts use the same currency.</string>
     <string name="reference_amount">Reference amount</string>
     <string name="cost_label">Cost vs. reference rate</string>
+    <string name="estimated_cost_label">Estimated cost vs. reference rate</string>
     <string name="cost_waiting_for_paid">Enter the amount you paid to get started.</string>
     <string name="cost_waiting_for_received">Enter what you received to see the cost.</string>
     <string name="cost_waiting_for_valid_amounts">Check the entered amounts to see the cost.</string>

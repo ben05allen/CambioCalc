@@ -1,6 +1,7 @@
 package app.cambiocalc
 
 import android.util.JsonReader
+import android.util.JsonToken
 import java.io.IOException
 import java.io.Reader
 import java.net.URL
@@ -16,6 +17,9 @@ internal object FrankfurterRateSource : FxRateSource {
 
     override fun fetchLatest(): UsdRateTable =
         fetch("$RATES_URL?base=USD", ::readFrankfurterRates)
+
+    override fun fetchHistorical(date: LocalDate): UsdRateTable =
+        fetch("$RATES_URL?base=USD&date=$date") { reader -> readFrankfurterRates(reader, date) }
 
     fun fetchHistory(pair: FxPair, from: LocalDate, to: LocalDate): List<RateObservation> {
         val url = "$RATES_URL?base=${pair.base.currencyCode}&quotes=${pair.quote.currencyCode}&from=$from&to=$to"
@@ -39,17 +43,22 @@ internal object FrankfurterRateSource : FxRateSource {
     }
 }
 
-internal fun readFrankfurterRates(reader: Reader): UsdRateTable {
+internal fun readFrankfurterRates(reader: Reader, requestedDate: LocalDate? = null): UsdRateTable {
     val quotes = mutableMapOf<Currency, UsdQuote>()
-    readFrankfurterRows(reader) { row ->
+    val hasRows = readFrankfurterRows(reader) { row ->
         if (row.base == usdCurrency.currencyCode) {
             parseUsdQuote(row.quote, row.date, row.rate)?.let { (currency, quote) ->
+                if (requestedDate != null && quote.date > requestedDate) return@let
                 val existing = quotes[currency]
                 if (existing == null || quote.date >= existing.date) quotes[currency] = quote
             }
         }
     }
-    if (quotes.isEmpty()) throw IOException("Frankfurter returned no currency rates")
+    // A genuinely empty dated response means no observations exist for that day.
+    // If rows were returned but none are usable, keep the previous cached table.
+    if (quotes.isEmpty() && (requestedDate == null || hasRows)) {
+        throw IOException("Frankfurter returned no usable currency rates")
+    }
     return UsdRateTable(quotes)
 }
 
@@ -75,19 +84,22 @@ internal fun readFrankfurterHistory(
 
 private data class FrankfurterRow(val base: String, val quote: String, val date: String, val rate: String)
 
-private fun readFrankfurterRows(reader: Reader, consume: (FrankfurterRow) -> Unit) {
+private fun readFrankfurterRows(reader: Reader, consume: (FrankfurterRow) -> Unit): Boolean =
     try {
         JsonReader(reader).use { json ->
             json.beginArray()
+            var hasRows = false
             while (json.hasNext()) {
+                hasRows = true
                 json.readRateRow()?.let(consume)
             }
             json.endArray()
+            if (json.peek() != JsonToken.END_DOCUMENT) throw IOException("Unexpected data after Frankfurter rates")
+            hasRows
         }
     } catch (error: IllegalStateException) {
         throw IOException("Unexpected Frankfurter rates response", error)
     }
-}
 
 private fun JsonReader.readRateRow(): FrankfurterRow? {
     var base: String? = null

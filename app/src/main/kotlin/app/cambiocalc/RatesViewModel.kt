@@ -1,18 +1,25 @@
 package app.cambiocalc
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.io.IOException
 import java.time.Clock
+import java.time.LocalDate
+import java.util.Currency
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -26,47 +33,88 @@ internal enum class RateStatus { FETCHED, CACHED, REFRESHING, REFRESH_FAILED, SA
 
 internal class RatesViewModel(
     private val source: FxRateSource,
-    private val cache: RatesCache,
+    private val readRates: (LocalDate?) -> RateSnapshot?,
+    private val writeRates: suspend (LocalDate?, RateSnapshot) -> Unit,
+    private val savedState: SavedStateHandle,
     private val clock: Clock = Clock.systemUTC(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-    var state by mutableStateOf<RatesState>(RatesState.Loading)
+    var selectedDate by mutableStateOf(savedState.get<String>("rateDate")?.let(LocalDate::parse))
         private set
 
-    private var loadJob: Job? = null
+    private var latestState by mutableStateOf<RatesState>(RatesState.Loading)
+    private var historicalState by mutableStateOf<RatesState>(RatesState.Loading)
+    private var latestJob: Job? = null
+    private var historicalJob: Job? = null
 
-    fun refreshIfDue() = loadRates(force = false)
+    val state: RatesState
+        get() = if (selectedDate == null) latestState else historicalState
 
-    fun refresh() = loadRates(force = true)
+    val currencies: List<Currency> by derivedStateOf {
+        val latest = (latestState as? RatesState.Ready)?.snapshot?.table?.currencies.orEmpty()
+        if (selectedDate == null) {
+            latest
+        } else {
+            val historical = (historicalState as? RatesState.Ready)?.snapshot?.table?.currencies.orEmpty()
+            (latest + historical).distinct().sortedBy { it.currencyCode }
+        }
+    }
 
-    private fun loadRates(force: Boolean) {
-        if (loadJob?.isActive == true) return
+    fun selectDate(date: LocalDate?) {
+        if (selectedDate == date) return
+        historicalJob?.cancel()
+        historicalJob = null
+        historicalState = RatesState.Loading
+        selectedDate = date
+        savedState["rateDate"] = date?.toString()
+        loadRates(date, force = false)
+    }
 
-        loadJob = viewModelScope.launch {
-            val previous = state as? RatesState.Ready ?: withContext(Dispatchers.IO) { cache.read() }
+    fun refreshIfDue() {
+        loadRates(null, force = false)
+        selectedDate?.let { loadRates(it, force = false) }
+    }
+
+    fun refresh() = loadRates(selectedDate, force = true)
+
+    private fun loadRates(date: LocalDate?, force: Boolean) {
+        val currentJob = if (date == null) latestJob else historicalJob
+        if (currentJob?.isActive == true) return
+        val currentState = if (date == null) latestState else historicalState
+        val job = viewModelScope.launch {
+            fun update(state: RatesState) {
+                if (date == null) latestState = state else historicalState = state
+            }
+
+            val previous = currentState as? RatesState.Ready ?: withContext(ioDispatcher) { readRates(date) }
                 ?.let { RatesState.Ready(it, RateStatus.CACHED) }
             if (previous != null && !force && previous.snapshot.isFresh(clock.instant())) {
-                state = previous
+                update(previous)
                 return@launch
             }
-            state = previous?.copy(status = RateStatus.REFRESHING) ?: RatesState.Loading
+            update(previous?.copy(status = RateStatus.REFRESHING) ?: RatesState.Loading)
 
             val snapshot = try {
-                withContext(Dispatchers.IO) {
-                    RateSnapshot(source.fetchLatest(), clock.instant())
+                withContext(ioDispatcher) {
+                    val table = if (date == null) source.fetchLatest() else source.fetchHistorical(date)
+                    RateSnapshot(table, clock.instant())
                 }
             } catch (_: IOException) {
-                state = previous?.copy(status = RateStatus.REFRESH_FAILED) ?: RatesState.Failed
+                coroutineContext.ensureActive()
+                update(previous?.copy(status = RateStatus.REFRESH_FAILED) ?: RatesState.Failed)
                 return@launch
             }
 
             val status = try {
-                withContext(Dispatchers.IO) { cache.write(snapshot) }
+                withContext(ioDispatcher) { writeRates(date, snapshot) }
                 RateStatus.FETCHED
             } catch (_: IOException) {
+                coroutineContext.ensureActive()
                 RateStatus.SAVE_FAILED
             }
-            state = RatesState.Ready(snapshot, status)
+            update(RatesState.Ready(snapshot, status))
         }
+        if (date == null) latestJob = job else historicalJob = job
     }
 
     companion object {
@@ -74,8 +122,21 @@ internal class RatesViewModel(
             initializer {
                 val application = checkNotNull(this[APPLICATION_KEY])
                 val source = FrankfurterRateSource
-                val file = File(application.noBackupFilesDir, "${source.id}-latest-rates.properties")
-                RatesViewModel(source, RatesCache(file))
+                val directory = application.noBackupFilesDir
+                fun cache(date: LocalDate?): RatesCache {
+                    val file = if (date == null) {
+                        File(directory, "${source.id}-latest-rates.properties")
+                    } else {
+                        File(directory, "${source.id}-dated-rates/$date.properties")
+                    }
+                    return RatesCache(file, date)
+                }
+                RatesViewModel(
+                    source = source,
+                    readRates = { cache(it).read() },
+                    writeRates = { date, snapshot -> cache(date).write(snapshot) },
+                    savedState = createSavedStateHandle(),
+                )
             }
         }
     }
