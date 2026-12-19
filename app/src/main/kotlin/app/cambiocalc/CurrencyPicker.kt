@@ -46,12 +46,13 @@ internal fun CurrencyPickerButton(
     enabled: Boolean,
     locale: Locale,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val buttonLabel = stringResource(R.string.selected_currency, title, selected.getDisplayName(locale))
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = buttonLabel },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = buttonLabel },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(selected.currencyCode, fontWeight = FontWeight.SemiBold)

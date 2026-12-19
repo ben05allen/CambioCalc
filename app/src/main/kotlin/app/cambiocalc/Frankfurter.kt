@@ -62,9 +62,7 @@ internal fun readFrankfurterHistory(
     val observations = sortedMapOf<LocalDate, RateObservation>()
     readFrankfurterRows(reader) { row ->
         if (row.base != pair.base.currencyCode || row.quote != pair.quote.currencyCode) return@readFrankfurterRows
-        val rate = row.rate.toBigDecimalOrNull()?.takeIf {
-            it.signum() > 0 && it.toDouble().isFinite() && it.toDouble() > 0
-        } ?: return@readFrankfurterRows
+        val rate = parseHistoryRate(row.rate) ?: return@readFrankfurterRows
         val date = try {
             LocalDate.parse(row.date)
         } catch (_: DateTimeParseException) {

@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,20 +77,24 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RateHistoryScreen(
-    pair: FxPair,
+    initialPair: FxPair,
     viewModel: RateHistoryViewModel,
     locale: Locale,
     onDismiss: () -> Unit,
 ) {
+    var reversed by rememberSaveable(initialPair.base.currencyCode, initialPair.quote.currencyCode) {
+        mutableStateOf(false)
+    }
+    val pair = if (reversed) initialPair.reversed() else initialPair
     var period by rememberSaveable { mutableStateOf(ChartPeriod.MONTH) }
     var showAverage by rememberSaveable { mutableStateOf(false) }
     var averageDays by rememberSaveable { mutableIntStateOf(14) }
-    var selectedDay by rememberSaveable(pair.base.currencyCode, pair.quote.currencyCode, period) {
+    var selectedDay by rememberSaveable(initialPair.base.currencyCode, initialPair.quote.currencyCode, period) {
         mutableStateOf<Long?>(null)
     }
-    LaunchedEffect(pair) { viewModel.load(pair) }
+    LaunchedEffect(initialPair) { viewModel.load(initialPair) }
 
-    val state = viewModel.state?.takeIf { it.pair == pair }
+    val state = viewModel.state?.takeIf { it.key == initialPair.canonical() }
     val snapshot = state?.snapshot
     val loading = state == null || state.status == HistoryStatus.LOADING
     val failed = state?.status == HistoryStatus.FAILED
@@ -110,16 +117,28 @@ internal fun RateHistoryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.chart_back)) }
-                    TextButton(onClick = { viewModel.load(pair, force = true) }, enabled = !loading) {
+                    TextButton(onClick = { viewModel.load(initialPair, force = true) }, enabled = !loading) {
                         Text(stringResource(if (failed) R.string.chart_retry else R.string.chart_refresh))
                     }
                 }
-                Text(
-                    stringResource(R.string.chart_pair, pair.base.currencyCode, pair.quote.currencyCode),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.chart_pair, pair.base.currencyCode, pair.quote.currencyCode),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    IconButton(onClick = { reversed = !reversed }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_switch),
+                            contentDescription = stringResource(R.string.chart_switch_pair),
+                            tint = primary,
+                        )
+                    }
+                }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ChartPeriod.entries.forEachIndexed { index, option ->
                         SegmentedButton(
@@ -150,11 +169,15 @@ internal fun RateHistoryScreen(
                     if (failed) {
                         Text(stringResource(R.string.chart_refresh_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (state.status == HistoryStatus.SAVE_FAILED) {
+                        Text(stringResource(R.string.rates_save_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     val end = snapshot.endDate
                     val start = period.startDate(end)
-                    val points = remember(snapshot, start, end) { snapshot.observations.within(start, end) }
-                    val average = remember(snapshot, start, end, showAverage, averageDays) {
-                        if (showAverage) snapshot.observations.rollingAverage(averageDays).within(start, end)
+                    val observations = remember(snapshot, pair) { snapshot.observationsFor(pair) }
+                    val points = remember(observations, start, end) { observations.within(start, end) }
+                    val average = remember(observations, start, end, showAverage, averageDays) {
+                        if (showAverage) observations.rollingAverage(averageDays).within(start, end)
                         else emptyList()
                     }
                     Card(

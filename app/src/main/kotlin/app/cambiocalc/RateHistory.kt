@@ -2,6 +2,8 @@ package app.cambiocalc
 
 import java.math.BigDecimal
 import java.math.MathContext
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Currency
 import kotlin.math.ceil
@@ -12,9 +14,35 @@ import kotlin.math.pow
 internal const val MIN_AVERAGE_DAYS = 2
 internal const val MAX_AVERAGE_DAYS = 60
 
-internal data class FxPair(val base: Currency, val quote: Currency)
+internal data class FxPair(val base: Currency, val quote: Currency) {
+    fun reversed() = FxPair(quote, base)
+
+    fun canonical(): FxPair = if (base.currencyCode <= quote.currencyCode) this else reversed()
+}
 
 internal data class RateObservation(val date: LocalDate, val value: BigDecimal)
+
+internal data class HistorySnapshot(
+    val pair: FxPair,
+    val observations: List<RateObservation>,
+    val endDate: LocalDate,
+    val fetchedAt: Instant,
+) {
+    fun isFresh(now: Instant, end: LocalDate): Boolean =
+        endDate == end && now >= fetchedAt && Duration.between(fetchedAt, now) < Duration.ofHours(1)
+
+    fun observationsFor(requested: FxPair): List<RateObservation> {
+        require(requested.canonical() == pair.canonical())
+        if (requested == pair) return observations
+        return observations.map { observation ->
+            observation.copy(value = BigDecimal.ONE.divide(observation.value, MathContext.DECIMAL128))
+        }
+    }
+}
+
+internal fun parseHistoryRate(rate: String): BigDecimal? = rate.toBigDecimalOrNull()?.takeIf {
+    it.signum() > 0 && it.toDouble().isFinite() && it.toDouble() > 0
+}
 
 internal enum class ChartPeriod(val label: String) {
     WEEK("1W"), MONTH("1M"), THREE_MONTHS("3M"), YEAR_TO_DATE("YTD"), YEAR("1Y");

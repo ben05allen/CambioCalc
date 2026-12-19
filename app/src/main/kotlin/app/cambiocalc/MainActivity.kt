@@ -29,6 +29,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -110,7 +111,7 @@ private val darkColors = darkColorScheme(
 
 class MainActivity : ComponentActivity() {
     private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
-    private val history by viewModels<RateHistoryViewModel>()
+    private val history by viewModels<RateHistoryViewModel> { RateHistoryViewModel.Factory }
     private val thresholdSettings by lazy { ThresholdSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -308,8 +309,12 @@ private fun CalculatorScreen(
                             }
                         }
                         if (paidCurrency != receivedCurrency) {
-                            TextButton(onClick = { showingChart = true }) {
-                                Text(stringResource(R.string.view_chart))
+                            IconButton(onClick = { showingChart = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chart),
+                                    contentDescription = stringResource(R.string.view_chart),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
                             }
                         }
                     }
@@ -353,55 +358,66 @@ private fun AmountFields(
     paidInvalid: Boolean,
     receivedInvalid: Boolean,
 ) {
+    val paidPicker: @Composable (Modifier) -> Unit = { modifier ->
+        CurrencyPickerButton(
+            title = stringResource(R.string.picker_paid),
+            selected = paidCurrency,
+            enabled = canChooseCurrency,
+            locale = locale,
+            onClick = onChoosePaidCurrency,
+            modifier = modifier,
+        )
+    }
+    val receivedPicker: @Composable (Modifier) -> Unit = { modifier ->
+        CurrencyPickerButton(
+            title = stringResource(R.string.picker_received),
+            selected = receivedCurrency,
+            enabled = canChooseCurrency,
+            locale = locale,
+            onClick = onChooseReceivedCurrency,
+            modifier = modifier,
+        )
+    }
     val paidField: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CurrencyPickerButton(
-                title = stringResource(R.string.picker_paid),
-                selected = paidCurrency,
-                enabled = canChooseCurrency,
-                locale = locale,
-                onClick = onChoosePaidCurrency,
-            )
-            AmountField(
-                value = paidText,
-                onValueChange = onPaidChange,
-                onDone = onAmountEntryDone,
-                label = stringResource(R.string.amount_paid),
-                error = if (paidInvalid) {
-                    val digits = paidCurrency.defaultFractionDigits
-                    pluralStringResource(R.plurals.invalid_paid, digits, digits)
-                } else null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = paidCurrency.keyboardType(),
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        AmountField(
+            value = paidText,
+            onValueChange = onPaidChange,
+            onDone = onAmountEntryDone,
+            label = stringResource(R.string.amount_paid),
+            error = if (paidInvalid) {
+                val digits = paidCurrency.defaultFractionDigits
+                pluralStringResource(R.plurals.invalid_paid, digits, digits)
+            } else null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = paidCurrency.keyboardType(),
+                imeAction = ImeAction.Next,
+            ),
+            modifier = modifier,
+        )
     }
     val receivedField: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CurrencyPickerButton(
-                title = stringResource(R.string.picker_received),
-                selected = receivedCurrency,
-                enabled = canChooseCurrency,
-                locale = locale,
-                onClick = onChooseReceivedCurrency,
-            )
-            AmountField(
-                value = receivedText,
-                onValueChange = onReceivedChange,
-                onDone = onAmountEntryDone,
-                label = stringResource(R.string.amount_received),
-                error = if (receivedInvalid) {
-                    val digits = receivedCurrency.defaultFractionDigits
-                    pluralStringResource(R.plurals.invalid_received, digits, digits)
-                } else null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = receivedCurrency.keyboardType(),
-                    imeAction = ImeAction.Done,
-                ),
-                modifier = Modifier.fillMaxWidth(),
+        AmountField(
+            value = receivedText,
+            onValueChange = onReceivedChange,
+            onDone = onAmountEntryDone,
+            label = stringResource(R.string.amount_received),
+            error = if (receivedInvalid) {
+                val digits = receivedCurrency.defaultFractionDigits
+                pluralStringResource(R.plurals.invalid_received, digits, digits)
+            } else null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = receivedCurrency.keyboardType(),
+                imeAction = ImeAction.Done,
+            ),
+            modifier = modifier,
+        )
+    }
+    val switchButton: @Composable () -> Unit = {
+        IconButton(onClick = onSwitch) {
+            Icon(
+                painter = painterResource(R.drawable.ic_switch),
+                contentDescription = stringResource(R.string.switch_amounts),
+                tint = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -415,18 +431,24 @@ private fun AmountFields(
         ) {
             if (stackFields) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    paidPicker(Modifier.fillMaxWidth())
                     paidField(Modifier.fillMaxWidth())
+                }
+                switchButton()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    receivedPicker(Modifier.fillMaxWidth())
                     receivedField(Modifier.fillMaxWidth())
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    paidPicker(Modifier.weight(1f))
+                    receivedPicker(Modifier.weight(1f))
+                }
+                switchButton()
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     paidField(Modifier.weight(1f))
                     receivedField(Modifier.weight(1f))
                 }
-            }
-            TextButton(onClick = onSwitch) {
-                Icon(painterResource(R.drawable.ic_switch), null, Modifier.size(18.dp))
-                Text(stringResource(R.string.switch_amounts), Modifier.padding(start = 8.dp))
             }
         }
     }

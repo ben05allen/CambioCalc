@@ -25,7 +25,8 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - **You paid** on the left is the total in the source currency, including any fees paid in that currency. **You received** on the right is the net amount in the destination currency.
 - Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
-- Tap **Switch currencies and amounts** to exchange the two sides and recalculate the result in the opposite direction.
+- Tap the exchange arrows between the currencies and amounts to switch the two sides and recalculate the result in the opposite direction.
+- Tap the chart icon to see exchange rate history for the selected pair. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart.
 - Start with **Latest** above the calculator. A calendar picker lets the user select a transaction date or return to **Latest**.
 - With only the amount paid, show the amount it would buy at the reference rate. With both amounts, show **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - Put a currency toggle next to the cost. Switching between the left and right currencies changes the displayed cost amount. The percentage always uses the total paid as its basis.
@@ -54,6 +55,7 @@ Use `BigDecimal` for amounts and rates. Keep precision through intermediate calc
 - **Refresh rates** lets the user request an update within the hour. Currency scrolling and amount edits use the cached table.
 - Keep the last successful table if a refresh fails or the device is offline. Indicate when the results use cached data and show the reference rate dates.
 - Tap the reference date to see when the table was last fetched in the device’s time zone.
+- Save chart history for each currency pair on the device. Reuse the saved observations for either direction of the pair, taking the reciprocal for the reverse chart. When opening a chart, refresh its history if it is at least one hour old or its UTC end date has changed, and retain the saved chart if the refresh fails.
 
 To try offline mode, open the app while connected, wait for rates to load, then close it. Turn off the connection and reopen CambioCalc. Choose a pair and enter amounts to check that the calculator uses the saved rates. Tap **Refresh rates** to verify that a failed refresh leaves the calculator usable.
 

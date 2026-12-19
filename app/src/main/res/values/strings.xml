@@ -56,6 +56,7 @@
     <string name="chart_refresh">Refresh</string>
     <string name="chart_retry">Retry</string>
     <string name="chart_pair">%1$s / %2$s</string>
+    <string name="chart_switch_pair">Switch currency pair</string>
     <string name="chart_loading">Loading Frankfurter history…</string>
     <string name="chart_failed">Couldn’t load the rate history. Check your connection and try again.</string>
     <string name="chart_refresh_failed">Couldn’t refresh. Showing previously loaded history.</string>
