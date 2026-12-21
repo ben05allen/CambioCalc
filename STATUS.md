@@ -8,7 +8,7 @@ See [README.md](README.md) for the project description, app usage, calculation m
 
 Version 0.1.0 supports currency conversion cost calculations, latest and historical reference rates, offline caching, exchange rate charts, customizable cost assessment thresholds and appearance settings.
 
-The most recent work introduced Light, Dark and Device appearance settings, immediate theme changes and tighter spacing around the currency switch button.
+The most recent work introduced the Supporter Owl artwork and a debug-build preview of the supporter experience.
 
 ## Known issues
 
@@ -16,13 +16,23 @@ No outstanding bugs are currently recorded here.
 
 ## Work in progress and next priorities
 
-The initial phone checks have passed. Additional device checks are listed below. The next feature has yet to be selected.
+The initial phone checks have passed. Additional device checks are listed below.
+
+### Supporter Owl
+
+CambioCalc will offer a voluntary one-time purchase that unlocks a cosmetic Supporter Owl. All calculator features remain free. The proposed US price is US$2.99, with regional pricing supplied by Google Play.
+
+- [x] Design the Supporter Owl holding a golden heart.
+- [x] Add a preview to Settings in debug builds, with simulated purchase and reset. The preview unlock changes the mascot in the calculator header and is saved locally.
+- [ ] Try the preview on an Android phone. Check both purchase and thank-you states, the header owl, Light and Dark appearance, persistence after reopening and resetting the preview.
+- [ ] Connect Google Play Billing and configure `supporter_owl` as a one-time, non-consumable product. Display the local price from Play, handle pending or completed purchases, acknowledge completed purchases and restore confirmed ownership after reconnecting or reinstalling. Cache confirmed ownership for offline use.
+- [ ] Test actual billing using a Google Play licence tester before release.
 
 ## Testing
 
 ### Automated checks
 
-December 21, 2026 — the debug build and unit test tasks completed successfully using the local JDK. Gradle reported both tasks as up to date, with existing test results showing 43 passing tests across 11 suites.
+December 21, 2026 — the debug and release builds completed successfully, along with 44 passing unit tests across 12 suites. The tests include saving and resetting the Supporter Owl preview state.
 
 ### Completed phone checks
 

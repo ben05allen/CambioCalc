@@ -1,5 +1,6 @@
 package app.cambiocalc
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -29,11 +33,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
@@ -44,6 +50,8 @@ import java.util.Locale
 internal fun SettingsScreen(
     thresholds: CostThresholds,
     themeMode: ThemeMode,
+    supporterPreviewUnlocked: Boolean?,
+    onSupporterPreviewChange: (Boolean) -> Unit,
     locale: Locale,
     onDismiss: () -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
@@ -161,7 +169,81 @@ internal fun SettingsScreen(
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text(stringResource(R.string.settings_reset_thresholds)) }
+                if (supporterPreviewUnlocked != null) {
+                    SupporterOwlPreview(
+                        unlocked = supporterPreviewUnlocked,
+                        onPreviewChange = onSupporterPreviewChange,
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SupporterOwlPreview(
+    unlocked: Boolean,
+    onPreviewChange: (Boolean) -> Unit,
+) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.supporter_heading),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Image(
+                painter = painterResource(R.drawable.owl_supporter),
+                contentDescription = stringResource(R.string.supporter_owl),
+                modifier = Modifier.size(112.dp),
+            )
+            if (unlocked) {
+                Text(
+                    text = stringResource(R.string.supporter_thanks),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.supporter_unlocked_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { onPreviewChange(false) }) {
+                    Text(stringResource(R.string.supporter_preview_reset))
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.supporter_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = { onPreviewChange(true) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.supporter_preview_purchase,
+                            stringResource(R.string.supporter_preview_price),
+                        ),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.supporter_preview_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

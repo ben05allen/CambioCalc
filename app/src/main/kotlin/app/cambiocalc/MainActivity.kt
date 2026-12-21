@@ -1,5 +1,6 @@
 package app.cambiocalc
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -118,14 +119,21 @@ class MainActivity : ComponentActivity() {
     private val thresholdSettings by lazy { ThresholdSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
     private val themeSettings by lazy { ThemeSettings(getSharedPreferences("settings", MODE_PRIVATE)) }
     private val recentCurrencySettings by lazy { RecentCurrencySettings(getSharedPreferences("settings", MODE_PRIVATE)) }
+    private val supporterPreviewSettings by lazy {
+        SupporterPreviewSettings(getSharedPreferences("supporter_preview", MODE_PRIVATE))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val supporterPreviewAvailable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         setContent {
             var themeMode by remember { mutableStateOf(themeSettings.read()) }
             var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
             var recentCurrencies by remember { mutableStateOf(recentCurrencySettings.read()) }
+            var supporterPreviewUnlocked by remember {
+                mutableStateOf(if (supporterPreviewAvailable) supporterPreviewSettings.read() else null)
+            }
             val darkTheme = themeMode.isDark(isSystemInDarkTheme())
             LaunchedEffect(darkTheme) {
                 enableEdgeToEdge(
@@ -145,6 +153,13 @@ class MainActivity : ComponentActivity() {
                     history = history,
                     thresholds = thresholds,
                     themeMode = themeMode,
+                    supporterPreviewUnlocked = supporterPreviewUnlocked,
+                    onSupporterPreviewChange = { unlocked ->
+                        if (supporterPreviewAvailable) {
+                            supporterPreviewSettings.save(unlocked)
+                            supporterPreviewUnlocked = unlocked
+                        }
+                    },
                     onThemeChange = { updatedTheme ->
                         themeSettings.save(updatedTheme)
                         themeMode = updatedTheme
@@ -174,6 +189,8 @@ private fun CalculatorScreen(
     history: RateHistoryViewModel,
     thresholds: CostThresholds,
     themeMode: ThemeMode,
+    supporterPreviewUnlocked: Boolean?,
+    onSupporterPreviewChange: (Boolean) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onSaveThresholds: (CostThresholds) -> Unit,
     recentCurrencyCodes: List<String>,
@@ -221,6 +238,8 @@ private fun CalculatorScreen(
         SettingsScreen(
             thresholds = thresholds,
             themeMode = themeMode,
+            supporterPreviewUnlocked = supporterPreviewUnlocked,
+            onSupporterPreviewChange = onSupporterPreviewChange,
             locale = locale,
             onDismiss = dismiss,
             onThemeChange = onThemeChange,
@@ -287,7 +306,12 @@ private fun CalculatorScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Image(painterResource(R.drawable.ic_cambio), null, Modifier.size(36.dp))
+                    val showSupporterOwl = supporterPreviewUnlocked == true
+                    Image(
+                        painter = painterResource(if (showSupporterOwl) R.drawable.owl_supporter else R.drawable.ic_cambio),
+                        contentDescription = if (showSupporterOwl) stringResource(R.string.supporter_owl) else null,
+                        modifier = Modifier.size(36.dp),
+                    )
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,

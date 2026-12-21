@@ -68,6 +68,15 @@
     <string name="settings_threshold_error">Enter percentages from 0 to 100 with up to two decimal places. The pleased threshold must be lower than the fair threshold.</string>
     <string name="settings_save_thresholds">Save thresholds</string>
     <string name="settings_reset_thresholds">Reset thresholds to defaults</string>
+    <string name="supporter_heading">Support CambioCalc</string>
+    <string name="supporter_owl">Supporter Owl</string>
+    <string name="supporter_description">If CambioCalc has helped you understand your exchange costs, support its continued development with a one-time purchase and unlock the Supporter Owl.</string>
+    <string name="supporter_thanks">Thank you for supporting CambioCalc!</string>
+    <string name="supporter_unlocked_description">Your Supporter Owl appears on the calculator screen.</string>
+    <string name="supporter_preview_price" translatable="false">US$2.99</string>
+    <string name="supporter_preview_purchase">Preview purchase · %1$s</string>
+    <string name="supporter_preview_reset">Reset preview</string>
+    <string name="supporter_preview_note">Simulated purchase. No charge.</string>
     <string name="view_chart">View chart</string>
     <string name="chart_back">Back</string>
     <string name="chart_refresh">Refresh</string>
