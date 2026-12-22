@@ -1,6 +1,6 @@
 # CambioCalc development status
 
-Last updated December 21, 2026.
+Last updated December 22, 2026.
 
 See [README.md](README.md) for the project description, app usage, calculation methodology and build instructions. Update this file as development progresses, recording outstanding issues, decisions and verification results.
 
@@ -27,6 +27,43 @@ CambioCalc will offer a voluntary one-time purchase that unlocks a cosmetic Supp
 - [ ] Try the preview on an Android phone. Check both purchase and thank-you states, the header owl, Light and Dark appearance, persistence after reopening and resetting the preview.
 - [ ] Connect Google Play Billing and configure `supporter_owl` as a one-time, non-consumable product. Display the local price from Play, handle pending or completed purchases, acknowledge completed purchases and restore confirmed ownership after reconnecting or reinstalling. Cache confirmed ownership for offline use.
 - [ ] Test actual billing using a Google Play licence tester before release.
+
+## Proposed beta and launch roadmap
+
+The first public release would include the existing calculator, historical rates, charts, offline caching and settings, plus the optional Supporter Owl if billing is ready. Fee breakdowns and additional rate providers can follow in later releases.
+
+### 1. Prepare the app and Play Console (about 1–2 weeks)
+
+- [ ] Finish the additional device checks below and the Supporter Owl preview checks above. Include at least an older supported Android device or emulator (API 26), a current Android device (API 36), large text, TalkBack, landscape, and both decimal-point and decimal-comma locales.
+- [ ] Confirm the developer account type, creation date and verification status, create the free app in Play Console using `app.cambiocalc`, and check package registration. New personal accounts require additional device verification. [Play Console setup](https://support.google.com/googleplay/android-developer/answer/6112435) · [Device verification](https://support.google.com/googleplay/android-developer/answer/14316361)
+- [ ] Begin recruiting around 15–20 Android users with Google accounts who can actively test and remain opted in for two weeks. Aim for a mix of devices, countries and experience with currency exchange.
+- [ ] Set up Play App Signing, generate and securely back up the upload key outside the repository, and build a signed release Android App Bundle (AAB). Increment `versionCode` for each new bundle. The current `targetSdk` of 36 meets the December 2026 submission requirement. [App signing](https://developer.android.com/studio/publish/app-signing) · [Target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878)
+- [ ] Confirm the Supporter Owl launch decision. If included, set up the merchant payments profile and `supporter_owl` product, then implement Play Billing using a supported version. Monetized developer accounts display their full registered address on Google Play. [Account information](https://support.google.com/googleplay/android-developer/answer/13628312) · [Billing library requirements](https://developer.android.com/google/play/billing/deprecation-faq)
+- [ ] Add app version, support contact and a privacy policy link to Settings. Publish the privacy policy at a public web URL. Describe on-device calculation, local settings and caches, Frankfurter requests and any Play Billing data handling. The existing Frankfurter requests send currency codes and dates, where applicable. The provider permits commercial use of its blended rates and encourages caching. [Frankfurter FAQ](https://frankfurter.dev/#faq) · [Privacy policy requirements](https://support.google.com/googleplay/android-developer/answer/9859455)
+- [ ] Complete the Play Console app content forms, including Data safety, financial features, target audience, content rating, ads and app access. Assess the calculator under the financial features declaration and describe the daily reference-rate estimates accurately. [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) · [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271)
+- [ ] Prepare the English store listing with its public support contact, descriptions, 512 × 512 owl icon, 1024 × 500 feature graphic and phone screenshots showing the calculator, historical rates, charts and settings. Choose initial distribution countries. [Listing assets](https://support.google.com/googleplay/android-developer/answer/9866151)
+
+### 2. Internal testing (within the preparation period)
+
+- [ ] Upload a signed release bundle to the internal testing track and install it on a few trusted testers' phones via Google Play. Verify a fresh install and an update between Play builds, including persisted preferences and cached rates. Existing debug installations may require removal before installation of the Play-signed app.
+- [ ] Run unit tests, Android lint and the Play pre-launch report against the release candidate. Fix significant findings and repeat affected device checks.
+- [ ] If billing is included, use Play licence testers to check localized pricing, successful and declined payments, cancellation, pending payments that complete or fail, acknowledgment, duplicate purchase prevention, reinstall/restore, offline ownership, refund/revocation and Play unavailability. The calculator should remain usable throughout. [Billing test guide](https://developer.android.com/google/play/billing/test)
+
+### 3. Closed beta (at least 14 days for a new personal account)
+
+- [ ] Publish the closed testing build and share its opt-in link, quick-start instructions and feedback channel. Ask testers to report device and Android version, app version, steps, expected/actual result and screenshots with sample amounts where possible.
+- [ ] Ask testers to try calculations using provider quotes or past transactions, currency switching, historical dates, charts, intermittent connectivity, different settings and the Supporter Owl if included. Collect first-use feedback on the meaning of the cost and owl assessment.
+- [ ] Review feedback during the test, fix defects, release updated bundles to the same track, and record fixes and retest results in this file.
+- [ ] For personal developer accounts created after November 13, 2023, maintain at least 12 continuously opted-in testers for the full preceding 14 days and retain evidence of active testing and feedback. Apply for production access once eligible. Google says access review typically takes up to seven days and can take longer. [Closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465)
+
+### 4. Production release (allow another 1–2 weeks for reviews)
+
+- [ ] Verify the launch candidate on the closed track with no unresolved critical crashes, calculation errors, lost purchases or inaccessible core workflows. Run the final automated checks and review Play pre-launch findings.
+- [ ] Set the public release version to `1.0.0` (proposed), increment `versionCode`, test the signed bundle and promote that tested bundle to production. Record the Git commit/tag, version, release notes and build artifact. Submit for review after confirming the final listing, declarations, pricing and countries.
+- [ ] Once approved and published, install from the public listing using a regular Google account. Verify startup, rates, calculations, offline behavior, appearance and the live purchase path if included. Allow for app review taking up to seven days or longer in exceptional cases. [Publishing guidance](https://support.google.com/googleplay/android-developer/answer/9859751)
+- [ ] Monitor Play Console Android vitals, ratings, support feedback, billing issues and [Frankfurter service status](https://frankfurter.instatus.com/) during the first week. Prepare a higher-version-code corrective release if needed, and use staged rollouts for future updates. [Staged rollout guidance](https://support.google.com/googleplay/android-developer/answer/6346149)
+
+The working estimate from December 22 is four to six weeks to launch, aiming for late January or early February 2027 if account verification, tester recruitment, billing and reviews proceed smoothly. Timing depends on the developer account and whether the Supporter Owl is included in the first public release.
 
 ## Testing
 
