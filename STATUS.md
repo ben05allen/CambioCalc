@@ -36,6 +36,10 @@ The first public release would include the existing calculator, historical rates
 
 - [ ] Finish the additional device checks below and the Supporter Owl preview checks above. Include at least an older supported Android device or emulator (API 26), a current Android device (API 36), large text, TalkBack, landscape, and both decimal-point and decimal-comma locales.
 - [ ] Confirm the developer account type, creation date and verification status, create the free app in Play Console using `app.cambiocalc`, and check package registration. New personal accounts require additional device verification. [Play Console setup](https://support.google.com/googleplay/android-developer/answer/6112435) · [Device verification](https://support.google.com/googleplay/android-developer/answer/14316361)
+- [x] Submit the developer account for verification (December 22, 2026). Awaiting Google's review.
+- [x] Declare trader status for the developer account (December 22, 2026).
+- [x] Declare the intention to offer in-app purchases (December 22, 2026), covering the planned one-time Supporter Owl purchase.
+- [ ] Confirm CambioCalc's app-level trader declaration and any required self-certification. Prepare and publish app-specific Terms of Service and provide the public URL in Play Console as required for traders. [Trader status guidance](https://support.google.com/googleplay/android-developer/answer/17594752)
 - [ ] Begin recruiting around 15–20 Android users with Google accounts who can actively test and remain opted in for two weeks. Aim for a mix of devices, countries and experience with currency exchange.
 - [ ] Set up Play App Signing, generate and securely back up the upload key outside the repository, and build a signed release Android App Bundle (AAB). Increment `versionCode` for each new bundle. The current `targetSdk` of 36 meets the December 2026 submission requirement. [App signing](https://developer.android.com/studio/publish/app-signing) · [Target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878)
 - [ ] Confirm the Supporter Owl launch decision. If included, set up the merchant payments profile and `supporter_owl` product, then implement Play Billing using a supported version. Monetized developer accounts display their full registered address on Google Play. [Account information](https://support.google.com/googleplay/android-developer/answer/13628312) · [Billing library requirements](https://developer.android.com/google/play/billing/deprecation-faq)
@@ -46,7 +50,7 @@ The first public release would include the existing calculator, historical rates
 ### 2. Internal testing (within the preparation period)
 
 - [ ] Upload a signed release bundle to the internal testing track and install it on a few trusted testers' phones via Google Play. Verify a fresh install and an update between Play builds, including persisted preferences and cached rates. Existing debug installations may require removal before installation of the Play-signed app.
-- [ ] Run unit tests, Android lint and the Play pre-launch report against the release candidate. Fix significant findings and repeat affected device checks.
+- [ ] Run the host and device tests, Android lint and the Play pre-launch report against the release candidate. Fix significant findings and repeat affected device checks.
 - [ ] If billing is included, use Play licence testers to check localized pricing, successful and declined payments, cancellation, pending payments that complete or fail, acknowledgment, duplicate purchase prevention, reinstall/restore, offline ownership, refund/revocation and Play unavailability. The calculator should remain usable throughout. [Billing test guide](https://developer.android.com/google/play/billing/test)
 
 ### 3. Closed beta (at least 14 days for a new personal account)
@@ -70,6 +74,13 @@ The working estimate from December 22 is four to six weeks to launch, aiming for
 ### Automated checks
 
 December 21, 2026 — the debug and release builds completed successfully, along with 44 passing unit tests across 12 suites. The tests include saving and resetting the Supporter Owl preview state.
+
+December 22, 2026 — 65 host tests pass across 15 suites, including 21 new Compose UI checks. The shared scenarios run in Robolectric on an English (US) phone, a German (Germany) phone with 150% text size, and a tablet. The debug, release and Android test APKs build successfully, and Android lint reports no errors.
+
+- [x] Run the eight applicable device scenarios on Android 8.0 (API 26). All passed on a software-emulated phone, including cached historical rates and charts, currency selection, settings, Supporter Owl preview, large text and rotation. The connected Gradle test task also passed the calculation boundary case with the shared suite.
+- [ ] Run the Gradle-managed device group on API 27, API 32, API 36 and the API 36 tablet. The local account currently lacks access to hardware virtualization (`/dev/kvm`). The English/German app-locale switching test runs on API 33 and later.
+
+Commands and setup are documented in the [README](README.md#automated-device-tests), including Firebase Test Lab for wider coverage on physical devices. The automated checks use saved sample rates. The remaining device checklist includes live network and refresh checks, keyboard usability, TalkBack and visual review.
 
 ### Completed phone checks
 

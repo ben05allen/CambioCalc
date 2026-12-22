@@ -16,6 +16,36 @@ The calculator starts with EUR and JPY and loads the latest available reference 
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Automated device tests
+
+The [shared UI tests](app/src/sharedTest/kotlin/app/cambiocalc/CalculatorUiChecks.kt) use Jetpack Compose to operate the calculator, currency pickers, historical date picker, charts and settings. They cover calculation boundaries, decimal entry, input validation, currency search and switching, saved historical rates and charts, thresholds, appearance settings and the Supporter Owl preview.
+
+`./gradlew :app:testDebugUnitTest` also runs those UI scenarios in Robolectric using an English (US) phone, a German (Germany) phone with large text, and a tablet. These checks run on the computer without an emulator.
+
+The [device tests](app/src/androidTest/kotlin/app/cambiocalc/DeviceChecksTest.kt) run the same scenarios on Android and verify state retention when changing text size and rotating the device. Android 13 and later also run the decimal-entry check after changing the app locale between English (US) and German (Germany).
+
+Use a dedicated test installation because the tests reset CambioCalc's preferences and write sample data into its rate and chart caches. The samples are fixed so calculation and chart assertions can run without a live Frankfurter connection.
+
+With Android Emulator and the SDK command-line tools installed, enable hardware virtualization and run the Gradle-managed device group.
+
+```sh
+./gradlew :app:deviceChecksGroupDebugAndroidTest
+```
+
+The group includes a Pixel 2 (API 27), Pixel 4 (API 32), Pixel 7 (API 36) and Pixel Tablet (API 36). Gradle provisions the configured emulators and reports the results. Run a single profile with, for example, `./gradlew :app:phoneApi36DebugAndroidTest`.
+
+For Android 8.0 (API 26), create a regular Android Studio virtual device and start it before running the connected tests. Gradle-managed devices start at API 27. The connected test task also works with dedicated physical test devices and emulators configured with other font sizes or locales.
+
+```sh
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Start with a clean test emulator installation. If a previous debug installation causes `INSTALL_FAILED_ALREADY_EXISTS`, uninstall that app from the test emulator before rerunning. The full device suite has eight tests on Android 8–12L and nine on Android 13 and later. Verify the test counts and results in the Gradle output and reports under `app/build/outputs/androidTest-results`.
+
+For [Firebase Test Lab](https://firebase.google.com/docs/test-lab/android/instrumentation-test), build both APKs with `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest`, then upload `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk` as an instrumentation test. Choose the device models, Android versions and locales for the run.
+
+Continue to check live rate refresh, real connectivity loss and recovery, TalkBack, keyboard usability and visual layout on test devices. See the checklist in [STATUS.md](STATUS.md).
+
 ## Calculator screen
 
 - **You paid** on the left is the total in the source currency, including any fees paid in that currency. **You received** on the right is the net amount in the destination currency.
