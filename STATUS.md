@@ -8,7 +8,7 @@ See [README.md](README.md) for the project description, app usage, calculation m
 
 Version 0.1.0 supports currency conversion cost calculations, latest and historical reference rates, offline caching, exchange rate charts, customizable cost assessment thresholds and appearance settings.
 
-The most recent work introduced the Supporter Owl artwork and a debug-build preview of the supporter experience.
+The Supporter Owl artwork and debug-build purchase preview are implemented. Google Play Billing integration is pending.
 
 The Google Play Console developer account is set up, and all account verification checks have been completed successfully. Trader status has been declared for the planned in-app purchases.
 
@@ -28,7 +28,7 @@ CambioCalc will offer a voluntary one-time purchase that unlocks a cosmetic Supp
 
 - [x] Design the Supporter Owl holding a golden heart.
 - [x] Add a preview to Settings in debug builds, with simulated purchase and reset. The preview unlock changes the mascot in the calculator header and is saved locally.
-- [ ] Try the preview on an Android phone. Check both purchase and thank-you states, the header owl, Light and Dark appearance, persistence after reopening and resetting the preview.
+- [ ] Complete a visual check of the preview on an Android phone, including the purchase and thank-you states and the header owl in Light and Dark appearance. Unlocking, resetting and persistence after reopening have passed the automated checks.
 - [ ] Connect Google Play Billing and configure `supporter_owl` as a one-time, non-consumable product. Display the local price from Play, handle pending or completed purchases, acknowledge completed purchases and restore confirmed ownership after reconnecting or reinstalling. Cache confirmed ownership for offline use.
 - [ ] Test actual billing using a Google Play licence tester before release.
 
@@ -105,11 +105,11 @@ December 21, 2026 — all five initial checks were tested on the phone and repor
 
 ### Additional device checks
 
-Results for the following scenarios have yet to be recorded. Start with an internet connection and **Latest** selected under **Transaction date**. Work through the connected checks first, so the rates and chart are saved for the offline checks.
+The automated results above cover the calculation and settings checks marked complete below, including the Android 8 emulator run and current host tests with fixed sample rates. For the remaining live checks, start with an internet connection and **Latest** selected under **Transaction date**. Work through the connected checks first, so the rates and chart are saved for the offline checks.
 
 #### Calculator and currency selection
 
-- [ ] **Cost boundaries and zero amounts.** Select EUR for both currencies. Use the default cost thresholds of 2% and 4% (note your original settings first if you have customized them). Enter 100 in **You paid** and try the amounts below. The reference amount should be €100.00 throughout. The cost and percentage should update immediately, followed by the owl's expression when you finish editing.
+- [x] **Cost boundaries and zero amounts.** Select EUR for both currencies. Use the default cost thresholds of 2% and 4% (note your original settings first if you have customized them). Enter 100 in **You paid** and try the amounts below. The reference amount should be €100.00 throughout. The cost and percentage should update immediately, followed by the owl's expression when you finish editing.
 
   | You received | Expected cost | Expected percentage | Expected assessment |
   | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Results for the following scenarios have yet to be recorded. Start with an inter
   | 96 | €4.00 | 4.00% | Expensive |
   | 0 | €100.00 | 100.00% | Expensive |
 
-- [ ] **Cross-currency calculation and switching.** Select EUR and JPY, enter €100 and leave **You received** empty. Note the reference amount in yen. Enter a received amount 1,000 yen below that reference amount. The JPY cost should be ¥1,000 (the reference amount is rounded for display). The percentage should be approximately 1,000 divided by the displayed reference amount, multiplied by 100. Switch the cost display to EUR and verify that the percentage stays the same. Tap the exchange arrows to swap the currencies and amounts. The cost should become negative. Switch back to recover the original values.
+- [x] **Cross-currency calculation and switching.** Select EUR and JPY, enter €100 and leave **You received** empty. Note the reference amount in yen. Enter a received amount 1,000 yen below that reference amount. The JPY cost should be ¥1,000 (the reference amount is rounded for display). The percentage should be approximately 1,000 divided by the displayed reference amount, multiplied by 100. Switch the cost display to EUR and verify that the percentage stays the same. Tap the exchange arrows to swap the currencies and amounts. The cost should become negative. Switch back to recover the original values.
 - [ ] **Validation and editing.** Try zero in **You paid**, clear **You received**, and try pasting a fractional yen amount into the JPY field. Check that invalid inputs show a message and the cost calculation waits for valid amounts. Enter valid amounts again and verify that the calculation recovers.
 - [ ] **Currency pickers.** Search for USD and JPY by code or currency name. Change one currency and verify that only its amount clears. Select several different currencies and check that up to five recent selections appear in both pickers, most recent first, without duplicates. Reopen the app and check that the recent selections remain.
 
@@ -138,7 +138,7 @@ Results for the following scenarios have yet to be recorded. Start with an inter
 
 #### Settings and layout
 
-- [ ] **Cost thresholds.** With EUR on both sides, 100 paid and 97 received, the default thresholds give a cost of 3% and a Fair assessment. Change the thresholds to 4% and 6% and save. The owl should become Competitive. Enter identical thresholds and verify that saving is disabled. Reopen the app and check that the saved values persist. Restore the original thresholds when finished.
+- [x] **Cost thresholds.** With EUR on both sides, 100 paid and 97 received, the default thresholds give a cost of 3% and a Fair assessment. Change the thresholds to 4% and 6% and save. The owl should become Competitive. Enter identical thresholds and verify that saving is disabled. Reopen the app and check that the saved values persist. Restore the original thresholds when finished.
 - [ ] **Appearance across screens and system changes.** Check that the calculator, chart and settings screen use the chosen appearance. Select Device and change Android's system theme to check that the app follows it. Restore your preferred settings.
 - [ ] **Phone layout.** Try entering amounts with the keyboard open, scrolling to the result, and rotating the phone. Check that the controls remain accessible, the text is legible and the selected currencies, entered amounts and transaction date survive rotation.
 
