@@ -50,6 +50,7 @@
     <string name="cost_waiting_for_received">Enter what you received to see the cost.</string>
     <string name="cost_waiting_for_valid_amounts">Check the entered amounts to see the cost.</string>
     <string name="cost_share">%1$s of the amount paid</string>
+    <string name="calculation_disclaimer">Calculations use indicative exchange rates supplied by Frankfurter and are for informational purposes only. Actual provider rates and fees may differ.</string>
     <string name="assessment_competitive">Competitive</string>
     <string name="assessment_fair">Fair</string>
     <string name="assessment_expensive">Expensive</string>
@@ -68,6 +69,17 @@
     <string name="settings_threshold_error">Enter percentages from 0 to 100 with up to two decimal places. The pleased threshold must be lower than the fair threshold.</string>
     <string name="settings_save_thresholds">Save thresholds</string>
     <string name="settings_reset_thresholds">Reset thresholds to defaults</string>
+    <string name="about_heading">About CambioCalc</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
+    <string name="about_terms_of_service">Terms of Service</string>
+    <string name="about_contact_support">Contact support</string>
+    <string name="about_support_message">For questions, feedback or privacy inquiries, contact:</string>
+    <string name="about_support_email" translatable="false">bnln@tb.pro</string>
+    <string name="about_email_support">Email support</string>
+    <string name="about_view_online">View online</string>
+    <string name="about_link_failed">Couldn’t open this link.</string>
+    <string name="about_public_site_url" translatable="false">https://ben05allen.github.io/CambioCalc-website/</string>
     <string name="supporter_heading">Support CambioCalc</string>
     <string name="supporter_owl">Supporter Owl</string>
     <string name="supporter_description">If CambioCalc has helped you understand your exchange costs, support its continued development with a one-time purchase and unlock the Supporter Owl.</string>

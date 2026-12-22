@@ -18,7 +18,7 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Automated device tests
 
-The [shared UI tests](app/src/sharedTest/kotlin/app/cambiocalc/CalculatorUiChecks.kt) use Jetpack Compose to operate the calculator, currency pickers, historical date picker, charts and settings. They cover calculation boundaries, decimal entry, input validation, currency search and switching, saved historical rates and charts, thresholds, appearance settings and the Supporter Owl preview.
+The [shared UI tests](app/src/sharedTest/kotlin/app/cambiocalc/CalculatorUiChecks.kt) use Jetpack Compose to operate the calculator, currency pickers, historical date picker, charts and settings. They cover calculation boundaries, decimal entry, input validation, currency search and switching, saved historical rates and charts, thresholds, appearance settings, the Supporter Owl preview, and access to the disclaimer and legal information.
 
 `./gradlew :app:testDebugUnitTest` also runs those UI scenarios in Robolectric using an English (US) phone, a German (Germany) phone with large text, and a tablet. These checks run on the computer without an emulator.
 
@@ -40,7 +40,7 @@ For Android 8.0 (API 26), create a regular Android Studio virtual device and sta
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Start with a clean test emulator installation. If a previous debug installation causes `INSTALL_FAILED_ALREADY_EXISTS`, uninstall that app from the test emulator before rerunning. The full device suite has eight tests on Android 8–12L and nine on Android 13 and later. Verify the test counts and results in the Gradle output and reports under `app/build/outputs/androidTest-results`.
+Start with a clean test emulator installation. If a previous debug installation causes `INSTALL_FAILED_ALREADY_EXISTS`, uninstall that app from the test emulator before rerunning. The full device suite has nine tests on Android 8–12L and ten on Android 13 and later. Verify the test counts and results in the Gradle output and reports under `app/build/outputs/androidTest-results`.
 
 For [Firebase Test Lab](https://firebase.google.com/docs/test-lab/android/instrumentation-test), build both APKs with `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest`, then upload `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk` as an instrumentation test. Choose the device models, Android versions and locales for the run.
 
@@ -57,6 +57,17 @@ Continue to check live rate refresh, real connectivity loss and recovery, TalkBa
 - With only the amount paid, the calculator shows the amount it would buy at the reference rate. With both amounts, it shows **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - The currency toggle next to the cost switches the displayed cost amount between the left and right currencies. The percentage always uses the total paid as its basis.
 - Open **Settings** to choose **Light**, **Dark**, or **Device** appearance. Changes apply and are saved immediately. Device appearance follows Android's light or dark mode and is the default.
+
+The calculator displays a short explanation of its indicative exchange rates beneath the results. The **About CambioCalc** section in Settings shows the installed app version, Privacy Policy, Terms of Service and support email. The legal documents are bundled for offline reading, and **View online** opens the public webpage.
+
+## Website and legal documents
+
+- [CambioCalc website](https://ben05allen.github.io/CambioCalc-website/)
+- [Privacy Policy](https://ben05allen.github.io/CambioCalc-website/legal/privacy.html)
+- [Terms of Service](https://ben05allen.github.io/CambioCalc-website/legal/terms.html)
+- [Contact support](mailto:bnln@tb.pro)
+
+The website source is in [docs/](docs/). The Android build includes the articles from `docs/legal/` as assets so the app and website use the same policy text. The [public website repository](https://github.com/ben05allen/CambioCalc-website) publishes the website files through GitHub Pages. When updating the legal documents, sync the updated contents of `docs/` to that repository, then rebuild the app.
 
 ## Cost calculation
 

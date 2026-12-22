@@ -26,6 +26,7 @@ android {
     }
 
     sourceSets {
+        getByName("main").assets.directories.add("../docs/legal")
         getByName("test").kotlin.directories.add("src/sharedTest/kotlin")
         getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
     }

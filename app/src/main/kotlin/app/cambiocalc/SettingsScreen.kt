@@ -1,5 +1,6 @@
 package app.cambiocalc
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,11 +68,18 @@ internal fun SettingsScreen(
     val fair = parseDecimal(fairText, locale)
     val validThresholds = CostThresholds.create(pleased, fair)
     val percentSign = DecimalFormatSymbols.getInstance(locale).percent.toString()
+    val settingsScroll = rememberScrollState()
+    var selectedDocument by rememberSaveable { mutableStateOf<LegalDocument?>(null) }
+    selectedDocument?.let { document ->
+        BackHandler { selectedDocument = null }
+        LegalDocumentScreen(document, onDismiss = { selectedDocument = null })
+        return
+    }
 
     Surface(color = MaterialTheme.colorScheme.background) {
         Box(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding()
-                .verticalScroll(rememberScrollState()).padding(24.dp),
+                .verticalScroll(settingsScroll).padding(24.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -175,6 +183,7 @@ internal fun SettingsScreen(
                         onPreviewChange = onSupporterPreviewChange,
                     )
                 }
+                AboutSection(onOpenDocument = { selectedDocument = it })
             }
         }
     }

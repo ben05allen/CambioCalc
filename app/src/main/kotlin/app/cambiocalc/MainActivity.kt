@@ -403,6 +403,13 @@ private fun CalculatorScreen(
                         amountsSettled = settledAmountEdit == amountEditCount,
                         estimated = estimated,
                     )
+                    if (paid != null) {
+                        Text(
+                            text = stringResource(R.string.calculation_disclaimer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

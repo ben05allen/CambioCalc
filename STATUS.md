@@ -10,6 +10,10 @@ Version 0.1.0 supports currency conversion cost calculations, latest and histori
 
 The most recent work introduced the Supporter Owl artwork and a debug-build preview of the supporter experience.
 
+The Google Play Console developer account is set up, and all account verification checks have been completed successfully. Trader status has been declared for the planned in-app purchases.
+
+CambioCalc has an About section with its version, legal information and support contact, and a brief disclaimer appears beneath calculation results. The [public website](https://ben05allen.github.io/CambioCalc-website/) is live. The app source repository remains private.
+
 ## Known issues
 
 No outstanding bugs are currently recorded here.
@@ -35,15 +39,19 @@ The first public release would include the existing calculator, historical rates
 ### 1. Prepare the app and Play Console (about 1–2 weeks)
 
 - [ ] Finish the additional device checks below and the Supporter Owl preview checks above. Include at least an older supported Android device or emulator (API 26), a current Android device (API 36), large text, TalkBack, landscape, and both decimal-point and decimal-comma locales.
-- [ ] Confirm the developer account type, creation date and verification status, create the free app in Play Console using `app.cambiocalc`, and check package registration. New personal accounts require additional device verification. [Play Console setup](https://support.google.com/googleplay/android-developer/answer/6112435) · [Device verification](https://support.google.com/googleplay/android-developer/answer/14316361)
-- [x] Submit the developer account for verification (December 22, 2026). Awaiting Google's review.
-- [x] Declare trader status for the developer account (December 22, 2026).
+- [x] Set up the Google Play Console developer account (December 22, 2026). [Play Console setup](https://support.google.com/googleplay/android-developer/answer/6112435)
+- [x] Complete all developer account verification checks (December 22, 2026). [Device verification](https://support.google.com/googleplay/android-developer/answer/14316361)
+- [x] Set the developer account to trader status for the planned in-app purchases (December 22, 2026).
 - [x] Declare the intention to offer in-app purchases (December 22, 2026), covering the planned one-time Supporter Owl purchase.
-- [ ] Confirm CambioCalc's app-level trader declaration and any required self-certification. Prepare and publish app-specific Terms of Service and provide the public URL in Play Console as required for traders. [Trader status guidance](https://support.google.com/googleplay/android-developer/answer/17594752)
+- [ ] Confirm the developer account type and creation date for the closed testing requirements.
+- [ ] Create the free app in Play Console using `app.cambiocalc` and check package registration.
+- [ ] Confirm CambioCalc's app-level trader declaration and any required self-certification, and provide the [published Terms of Service URL](https://ben05allen.github.io/CambioCalc-website/legal/terms.html) in Play Console. [Trader status guidance](https://support.google.com/googleplay/android-developer/answer/17594752)
 - [ ] Begin recruiting around 15–20 Android users with Google accounts who can actively test and remain opted in for two weeks. Aim for a mix of devices, countries and experience with currency exchange.
 - [ ] Set up Play App Signing, generate and securely back up the upload key outside the repository, and build a signed release Android App Bundle (AAB). Increment `versionCode` for each new bundle. The current `targetSdk` of 36 meets the December 2026 submission requirement. [App signing](https://developer.android.com/studio/publish/app-signing) · [Target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878)
 - [ ] Confirm the Supporter Owl launch decision. If included, set up the merchant payments profile and `supporter_owl` product, then implement Play Billing using a supported version. Monetized developer accounts display their full registered address on Google Play. [Account information](https://support.google.com/googleplay/android-developer/answer/13628312) · [Billing library requirements](https://developer.android.com/google/play/billing/deprecation-faq)
-- [ ] Add app version, support contact and a privacy policy link to Settings. Publish the privacy policy at a public web URL. Describe on-device calculation, local settings and caches, Frankfurter requests and any Play Billing data handling. The existing Frankfurter requests send currency codes and dates, where applicable. The provider permits commercial use of its blended rates and encourages caching. [Frankfurter FAQ](https://frankfurter.dev/#faq) · [Privacy policy requirements](https://support.google.com/googleplay/android-developer/answer/9859455)
+- [x] Add an About section in Settings with the installed app version, privacy policy, Terms of Service and support contact (`bnln@tb.pro`). Add a brief reference-rate disclaimer beneath calculation results.
+- [x] Publish the [Privacy Policy](https://ben05allen.github.io/CambioCalc-website/legal/privacy.html) and [Terms of Service](https://ben05allen.github.io/CambioCalc-website/legal/terms.html) on the public website, with bundled copies for offline in-app reading. Verify the public HTTPS pages. The privacy policy describes on-device calculations, local data and caches, Frankfurter requests and website hosting. [Frankfurter FAQ](https://frankfurter.dev/#faq) · [Privacy policy requirements](https://support.google.com/googleplay/android-developer/answer/9859455)
+- [ ] Add the published privacy policy URL and support email to Play Console, and check the privacy policy and Data safety answers against the final Play Billing implementation before its release.
 - [ ] Complete the Play Console app content forms, including Data safety, financial features, target audience, content rating, ads and app access. Assess the calculator under the financial features declaration and describe the daily reference-rate estimates accurately. [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) · [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271)
 - [ ] Prepare the English store listing with its public support contact, descriptions, 512 × 512 owl icon, 1024 × 500 feature graphic and phone screenshots showing the calculator, historical rates, charts and settings. Choose initial distribution countries. [Listing assets](https://support.google.com/googleplay/android-developer/answer/9866151)
 
@@ -67,7 +75,7 @@ The first public release would include the existing calculator, historical rates
 - [ ] Once approved and published, install from the public listing using a regular Google account. Verify startup, rates, calculations, offline behavior, appearance and the live purchase path if included. Allow for app review taking up to seven days or longer in exceptional cases. [Publishing guidance](https://support.google.com/googleplay/android-developer/answer/9859751)
 - [ ] Monitor Play Console Android vitals, ratings, support feedback, billing issues and [Frankfurter service status](https://frankfurter.instatus.com/) during the first week. Prepare a higher-version-code corrective release if needed, and use staged rollouts for future updates. [Staged rollout guidance](https://support.google.com/googleplay/android-developer/answer/6346149)
 
-The working estimate from December 22 is four to six weeks to launch, aiming for late January or early February 2027 if account verification, tester recruitment, billing and reviews proceed smoothly. Timing depends on the developer account and whether the Supporter Owl is included in the first public release.
+The working estimate from December 22 is four to six weeks to launch, aiming for late January or early February 2027 if tester recruitment, billing and reviews proceed smoothly. Timing depends on the developer account and whether the Supporter Owl is included in the first public release.
 
 ## Testing
 
@@ -77,7 +85,10 @@ December 21, 2026 — the debug and release builds completed successfully, along
 
 December 22, 2026 — 65 host tests pass across 15 suites, including 21 new Compose UI checks. The shared scenarios run in Robolectric on an English (US) phone, a German (Germany) phone with 150% text size, and a tablet. The debug, release and Android test APKs build successfully, and Android lint reports no errors.
 
+December 22, 2026 — 68 host tests pass after adding the calculation disclaimer and About screens, including the new legal document and support navigation scenario on all three host profiles. The debug, release and Android test APKs build successfully, and lint reports no errors. The bundled privacy policy and terms match the published website documents.
+
 - [x] Run the eight applicable device scenarios on Android 8.0 (API 26). All passed on a software-emulated phone, including cached historical rates and charts, currency selection, settings, Supporter Owl preview, large text and rotation. The connected Gradle test task also passed the calculation boundary case with the shared suite.
+- [ ] Run the new About and disclaimer scenario on a device or emulator.
 - [ ] Run the Gradle-managed device group on API 27, API 32, API 36 and the API 36 tablet. The local account currently lacks access to hardware virtualization (`/dev/kvm`). The English/German app-locale switching test runs on API 33 and later.
 
 Commands and setup are documented in the [README](README.md#automated-device-tests), including Firebase Test Lab for wider coverage on physical devices. The automated checks use saved sample rates. The remaining device checklist includes live network and refresh checks, keyboard usability, TalkBack and visual review.

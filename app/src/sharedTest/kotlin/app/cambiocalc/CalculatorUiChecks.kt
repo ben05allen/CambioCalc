@@ -9,10 +9,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -252,6 +254,45 @@ abstract class CalculatorUiChecks {
         clickText(R.string.supporter_preview_reset)
         clickText(R.string.settings_close)
         compose.onNodeWithContentDescription(string(R.string.supporter_owl)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aboutInformationAndCalculationDisclaimerAreAccessible() {
+        editAmount(R.string.amount_paid, "100")
+        editAmount(R.string.amount_received, "9000")
+        showText(R.string.calculation_disclaimer)
+
+        clickText(R.string.settings)
+        showText(R.string.about_heading)
+        @Suppress("DEPRECATION")
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        check(!version.isNullOrBlank())
+        compose.onNodeWithText(string(R.string.about_version, version)).performScrollTo().assertIsDisplayed()
+
+        for ((title, opening) in listOf(
+            R.string.about_privacy_policy to "This policy explains how CambioCalc",
+            R.string.about_terms_of_service to "These terms apply to CambioCalc",
+        )) {
+            clickText(title)
+            compose.onNodeWithText(opening, substring = true)
+                .assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.about_support_email), substring = true)
+                .performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.about_view_online)).assertIsDisplayed()
+            if (title == R.string.about_privacy_policy) {
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            } else {
+                compose.onNodeWithText(string(R.string.settings_close)).performClick()
+            }
+        }
+
+        clickText(R.string.about_contact_support)
+        compose.onNode(hasText(string(R.string.about_support_email)) and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.about_email_support)) and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.settings_close)) and hasAnyAncestor(isDialog()))
+            .performClick()
     }
 
     private fun seedCachedRates() = runBlocking {
