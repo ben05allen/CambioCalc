@@ -2,6 +2,7 @@ package app.cambiocalc
 
 import android.app.LocaleManager
 import android.app.UiAutomation
+import android.content.res.Configuration
 import android.os.LocaleList
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,10 +54,10 @@ class DeviceChecksTest : CalculatorUiChecks() {
         val originalOrientation = context.resources.configuration.orientation
         try {
             shell("settings put system font_scale 1.5")
-            compose.waitUntil(20_000) { context.resources.configuration.fontScale >= 1.49f }
+            waitForCalculatorWindow { it.fontScale >= 1.49f }
             assertCost("28", eur, "28", R.string.assessment_expensive)
             assertTrue(automation.setRotation((originalRotation + 1) % 4))
-            compose.waitUntil(20_000) { context.resources.configuration.orientation != originalOrientation }
+            waitForCalculatorWindow { it.orientation != originalOrientation }
             assertAmount(R.string.amount_paid, "100")
             assertAmount(R.string.amount_received, "9000")
             compose.onNodeWithContentDescription(string(R.string.change_rate_date_accessibility, dateLabel(today)))
@@ -66,6 +69,18 @@ class DeviceChecksTest : CalculatorUiChecks() {
             if (originalFontScale == null) shell("settings delete system font_scale")
             else shell("settings put system font_scale $originalFontScale")
         }
+    }
+
+    private fun waitForCalculatorWindow(matches: (Configuration) -> Boolean) {
+        // Application resources can change while the previous activity is still on screen.
+        compose.waitUntil(20_000) {
+            compose.runOnUiThread {
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<MainActivity>()
+                    .any { it.hasWindowFocus() && matches(it.resources.configuration) }
+            }
+        }
+        compose.waitForIdle()
     }
 
     private fun shell(command: String) {

@@ -45,6 +45,9 @@ class RatesTest {
     @Test
     fun identicalCurrenciesNeedNoRateDateAndMissingCurrenciesHaveNoQuote() {
         assertEquals(ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null), table.referenceRate(eur, eur))
+        val unavailable: UsdRateTable? = null
+        assertEquals(table.referenceRate(eur, eur), unavailable.referenceRate(eur, eur))
+        assertNull(unavailable.referenceRate(eur, jpy))
         val empty = UsdRateTable(emptyMap())
         assertEquals(ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null), empty.referenceRate(eur, eur))
         assertNull(empty.referenceRate(eur, jpy))

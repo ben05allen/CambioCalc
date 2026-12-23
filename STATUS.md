@@ -1,6 +1,6 @@
 # CambioCalc development status
 
-Last updated December 22, 2026.
+Last updated December 24, 2026.
 
 See [README.md](README.md) for the project description, app usage, calculation methodology and build instructions. Update this file as development progresses, recording outstanding issues, decisions and verification results.
 
@@ -16,7 +16,7 @@ CambioCalc has an About section with its version, legal information and support 
 
 ## Known issues
 
-No outstanding bugs are currently recorded here.
+No outstanding bugs are currently recorded here. The December 23 review identified two calculation issues that have been corrected and regression-tested. Entered amounts and unsaved threshold values retain their numeric values across locale changes, and same-currency calculations use a fixed 1:1 rate when rate data is unavailable.
 
 ## Work in progress and next priorities
 
@@ -88,8 +88,12 @@ December 22, 2026 — 65 host tests pass across 15 suites, including 21 new Comp
 
 December 22, 2026 — 68 host tests pass after adding the calculation disclaimer and About screens, including the new legal document and support navigation scenario on all three host profiles. The debug, release and Android test APKs build successfully, and lint reports no errors. The bundled privacy policy and terms match the published website documents.
 
+December 23, 2026 — the final review passed 68 host tests and all nine Android 8 device scenarios. After correcting the two calculation issues, 70 host tests passed in both debug and release variants (with the release-specific check that the Supporter Owl preview is hidden). The release APK and Android test APK built successfully, and release lint reported zero errors and 12 SDK and dependency version warnings.
+
+December 24, 2026 — all 71 host tests passed in the debug and release variants after adding the unsaved threshold locale regression test. All nine Android 8 device tests passed again on a clean software-emulated phone. The large-text and rotation test now waits for the resumed calculator window after a configuration change. Earlier visibility failures coincided with a System UI not responding dialog on the emulator.
+
 - [x] Run the eight applicable device scenarios on Android 8.0 (API 26). All passed on a software-emulated phone, including cached historical rates and charts, currency selection, settings, Supporter Owl preview, large text and rotation. The connected Gradle test task also passed the calculation boundary case with the shared suite.
-- [ ] Run the new About and disclaimer scenario on a device or emulator.
+- [x] The About and disclaimer scenario passed on the API 26 emulator during the December 23 review.
 - [ ] Run the Gradle-managed device group on API 27, API 32, API 36 and the API 36 tablet. The local account currently lacks access to hardware virtualization (`/dev/kvm`). The English/German app-locale switching test runs on API 33 and later.
 
 Commands and setup are documented in the [README](README.md#automated-device-tests), including Firebase Test Lab for wider coverage on physical devices. The automated checks use saved sample rates. The remaining device checklist includes live network and refresh checks, keyboard usability, TalkBack and visual review.
@@ -126,7 +130,7 @@ The automated results above cover the calculation and settings checks marked com
 #### Historical rates and refresh
 
 - [ ] **Historical date changes.** With EUR/JPY and both amounts entered, switch between an available date, an unavailable date and **Use latest**. Verify that the entered amounts are retained throughout and the calculation is restored when rates are available. Note one successfully loaded historical date for the offline check.
-- [ ] **Latest rate refresh.** On the latest-rate screen, tap the Frankfurter date and note the last fetched time. Tap **Refresh rates** in a later minute, wait for the request to complete and check that the fetch time updates. When returning to the app after more than an hour, check that the cached results appear and a background refresh updates the fetch time.
+- [ ] **Latest rate refresh.** On the latest-rate screen, tap the date beside **Source date** and note the last fetched time. Tap **Refresh** in a later minute, wait for the request to complete and check that the fetch time updates. When returning to the app after more than an hour, check that the cached results appear and a background refresh updates the fetch time.
 
 #### Exchange rate history
 

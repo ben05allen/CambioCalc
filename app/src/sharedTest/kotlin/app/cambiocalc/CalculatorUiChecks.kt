@@ -300,7 +300,7 @@ abstract class CalculatorUiChecks {
         val provider = FrankfurterRateSource.id
         val fetchedAt = Instant.now()
         fun table(date: LocalDate, yen: String) = UsdRateTable(
-            mapOf("EUR" to "1", "JPY" to yen, "GBP" to "0.8", "CAD" to "1.4", "CHF" to "0.9", "AUD" to "1.5")
+            mapOf("KWD" to "1", "EUR" to "1", "JPY" to yen, "GBP" to "0.8", "CAD" to "1.4", "CHF" to "0.9", "AUD" to "1.5")
                 .map { (code, value) -> Currency.getInstance(code) to UsdQuote(value.toBigDecimal(), date) }
                 .toMap(),
         )

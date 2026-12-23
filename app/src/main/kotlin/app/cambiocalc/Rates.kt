@@ -34,21 +34,23 @@ internal data class ReferenceRate(
 
 internal class UsdRateTable(val quotes: Map<Currency, UsdQuote>) {
     val currencies = (quotes.keys + usdCurrency).sortedBy { it.currencyCode }
+}
 
-    fun referenceRate(paid: Currency, received: Currency): ReferenceRate? {
-        if (paid == received) return ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null)
+internal fun UsdRateTable?.referenceRate(paid: Currency, received: Currency): ReferenceRate? {
+    if (paid == received) return ReferenceRate(DecimalRatio(BigDecimal.ONE), null, null)
 
-        val paidQuote = if (paid == usdCurrency) null else quotes[paid] ?: return null
-        val receivedQuote = if (received == usdCurrency) null else quotes[received] ?: return null
-        val paidPerDollar = paidQuote?.unitsPerDollar ?: BigDecimal.ONE
-        val receivedPerDollar = receivedQuote?.unitsPerDollar ?: BigDecimal.ONE
+    if (this == null) return null
 
-        return ReferenceRate(
-            value = DecimalRatio(receivedPerDollar, paidPerDollar),
-            paidDate = paidQuote?.date,
-            receivedDate = receivedQuote?.date,
-        )
-    }
+    val paidQuote = if (paid == usdCurrency) null else quotes[paid] ?: return null
+    val receivedQuote = if (received == usdCurrency) null else quotes[received] ?: return null
+    val paidPerDollar = paidQuote?.unitsPerDollar ?: BigDecimal.ONE
+    val receivedPerDollar = receivedQuote?.unitsPerDollar ?: BigDecimal.ONE
+
+    return ReferenceRate(
+        value = DecimalRatio(receivedPerDollar, paidPerDollar),
+        paidDate = paidQuote?.date,
+        receivedDate = receivedQuote?.date,
+    )
 }
 
 internal fun parseUsdQuote(code: String, date: String, rate: String): Pair<Currency, UsdQuote>? {

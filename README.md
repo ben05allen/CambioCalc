@@ -53,7 +53,7 @@ Continue to check live rate refresh, real connectivity loss and recovery, TalkBa
 - Both pickers show up to five recently selected currencies at the top, most recent first, followed by the other currencies in code order. Recent selections are shared between the pickers and saved on the device.
 - Tap the exchange arrows between the currencies and amounts to switch the two sides and recalculate the result in the opposite direction.
 - Tap **Latest** under **Transaction date** to choose the date of a past exchange. The calculator keeps both amounts and uses the selected day's reference rates. Tap **Use latest** to switch back.
-- Tap the chart icon to see exchange rate history for the selected pair. Choose a period from one week to one year, or year to date, and optionally display a rolling average. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
+- Tap **Chart** to see exchange rate history for the selected pair. Choose a period from one week to one year, or year to date, and optionally display a rolling average. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
 - With only the amount paid, the calculator shows the amount it would buy at the reference rate. With both amounts, it shows **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - The currency toggle next to the cost switches the displayed cost amount between the left and right currencies. The percentage always uses the total paid as its basis.
 - Open **Settings** to choose **Light**, **Dark**, or **Device** appearance. Changes apply and are saved immediately. Device appearance follows Android's light or dark mode and is the default.
@@ -84,15 +84,15 @@ The calculator fetches a USD-based table from Frankfurter v2. Each rate is units
 
 For example, paying **€102** and receiving **¥15,520** at a reference rate of **¥160 per euro** gives a reference amount of **¥16,320**. The conversion cost is **¥800** or **€5.00**, equivalent to **4.90%** of the amount paid.
 
-The calculator uses `BigDecimal` for amounts and both parts of the cross-rate ratio. It keeps the ratio exact through intermediate calculations and rounds monetary results for display using the currency’s decimal places, such as zero for JPY and two for EUR. Amount inputs accept the user’s locale-specific decimal separator.
+The calculator uses `BigDecimal` for amounts and both parts of the cross-rate ratio. It keeps the ratio exact through intermediate calculations and rounds monetary results for display using the currency’s decimal places, such as zero for JPY and two for EUR. Amount inputs accept the user’s locale-specific decimal separator and retain their value when the device language changes.
 
 ## Latest rates and offline use
 
 - The app stores the last successful USD rate table on the device, including the fetch time and the date Frankfurter returned for each rate.
 - It reuses the table for one hour after a successful fetch. When the app opens or returns to the foreground after that hour, it shows the cached data immediately and refreshes in the background.
-- **Refresh rates** lets the user request an update within the hour. Currency scrolling and amount edits use the cached table.
+- **Refresh** lets the user request an update within the hour. Currency scrolling and amount edits use the cached table.
 - The app keeps the last successful table if a refresh fails or the device is offline. It indicates when the results use cached data and shows the reference rate dates.
-- Tap the reference date to see when the table was last fetched in the device’s time zone.
+- Tap the date beside **Source date** to see when the table was last fetched in the device’s time zone.
 - The app saves chart history for each currency pair on the device. It reuses the saved observations for either direction of the pair, taking the reciprocal for the reverse chart. When opening a chart, it refreshes its history if it is at least one hour old or its UTC end date has changed, and retains the saved chart if the refresh fails.
 
 The one-hour interval is an app policy. Frankfurter encourages caching and rate-limits requests. [Frankfurter API FAQ](https://frankfurter.dev/#faq)
@@ -107,9 +107,11 @@ Weekends and holidays are selectable. Frankfurter can publish a blended rate on 
 | --- | --- |
 | All required rates match the selected date | Shows the calculated cost and the reference date. |
 | One or more required rates come from an earlier date | Marks the cost **Estimated**. Shows the selected date and the actual reference date, with each currency’s date if they differ. |
-| A required rate is unavailable | Shows **“No reference rate available for this pair on this date.”** Keeps both amounts and offers **Change date** or **Use latest**. |
+| A required rate is unavailable | Shows **“No reference rate available for this pair on this date.”** Keeps both amounts. Tap the transaction date to choose another date, or tap **Use latest**. |
 
-Historical tables are cached by the requested date with the returned date for each rate. The calculator reuses a saved table immediately and refreshes it after one hour, retaining the saved data if the refresh fails. Each time it saves a historical table, it keeps up to 365 recently used historical dates. If an uncached date cannot be loaded while offline, the calculator reports that saved rates are unavailable and keeps the entered amounts.
+When both amounts use the same currency, the calculator uses a 1:1 rate for any date, including offline.
+
+Historical tables are cached by the requested date with the returned date for each rate. The calculator reuses a saved table immediately and refreshes it after one hour, retaining the saved data if the refresh fails. Each time it saves a historical table, it keeps up to 365 recently used historical dates. For a cross-currency calculation, if an uncached date cannot be loaded while offline, the calculator reports that saved rates are unavailable and keeps the entered amounts.
 
 ### Dates and time zones
 
@@ -117,9 +119,9 @@ Frankfurter v2 uses calendar value dates for rates. Providers set those dates ac
 
 - **Latest** requests rates without a `date` parameter and displays the reference dates returned by Frankfurter. A change in the device’s calendar date leaves the one-hour cache timer running.
 - **Historical** sends the exact calendar date the user picks as an ISO date such as `2026-12-19`. The selected date and the returned rate dates are stored as `LocalDate` values. The calendar date is recovered from Compose's `selectedDateMillis` in UTC because Compose encodes the selection as midnight UTC. [Android DatePickerState](https://developer.android.com/reference/kotlin/androidx/compose/material3/DatePickerState)
-- **Last checked** is a timestamp stored as an `Instant`. Cache age is measured as elapsed time, and the timestamp is displayed in the user’s current device time zone.
+- **Last fetched** is a timestamp stored as an `Instant`. Cache age is measured as elapsed time, and the timestamp is displayed in the user’s current device time zone.
 
-For example, 9:00 a.m. on Saturday, December 19, 2026 in Wellington is 8:00 p.m. on Friday in UTC. If **Latest** returns a Friday rate, display **“Reference rate from Friday, Dec 18.”** If the user picks Saturday in the date picker, send `date=2026-12-19` and apply the historical fallback rules to the response. A historical lookup gives a daily reference estimate for the transaction. [New Zealand daylight time](https://www.aip.net.nz/assets/AIP/General-GEN/2-TABLES-AND-CODES/GEN_2.7.pdf#page=1)
+For example, 9:00 a.m. on Saturday, December 19, 2026 in Wellington is 8:00 p.m. on Friday in UTC. If **Latest** returns a Friday rate, display Friday’s date beside **Source date**. If the user picks Saturday in the date picker, send `date=2026-12-19` and apply the historical fallback rules to the response. A historical lookup gives a daily reference estimate for the transaction. [New Zealand daylight time](https://www.aip.net.nz/assets/AIP/General-GEN/2-TABLES-AND-CODES/GEN_2.7.pdf#page=1)
 
 ## Wise owl and exchange competitiveness
 
@@ -139,4 +141,4 @@ A negative cost always produces the pleased expression, even when the pleased th
 
 The numeric results update as the user enters amounts. The owl remains neutral until 600 milliseconds have passed since the last amount edit, or until the user taps **Done** on the keyboard.
 
-The calculator uses Frankfurter’s supplied rates as its benchmark. The rate summary displays the source, applicable reference dates, and cached or estimated rate status.
+The calculator uses Frankfurter’s supplied rates as its benchmark. The rate summary displays the applicable source dates and cached or estimated rate status.

@@ -186,7 +186,7 @@ class MainActivity : ComponentActivity() {
 private enum class CurrencySide { PAID, RECEIVED }
 
 @Composable
-private fun CalculatorScreen(
+internal fun CalculatorScreen(
     rates: RatesViewModel,
     history: RateHistoryViewModel,
     thresholds: CostThresholds,
@@ -198,10 +198,11 @@ private fun CalculatorScreen(
     recentCurrencyCodes: List<String>,
     onCurrencySelected: (Currency) -> Unit,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     var paidCode by rememberSaveable { mutableStateOf("EUR") }
     var receivedCode by rememberSaveable { mutableStateOf("JPY") }
-    var paidText by rememberSaveable { mutableStateOf("") }
-    var receivedText by rememberSaveable { mutableStateOf("") }
+    var paidInput by rememberDecimalInput(locale)
+    var receivedInput by rememberDecimalInput(locale)
     var showCostInPaidCurrency by rememberSaveable { mutableStateOf(true) }
     var editingCurrency by rememberSaveable { mutableStateOf<CurrencySide?>(null) }
     var showingSettings by rememberSaveable { mutableStateOf(false) }
@@ -219,7 +220,6 @@ private fun CalculatorScreen(
         }
     }
 
-    val locale = LocalConfiguration.current.locales[0]
     val scrollState = rememberScrollState()
     val paidCurrency = Currency.getInstance(paidCode)
     val receivedCurrency = Currency.getInstance(receivedCode)
@@ -267,10 +267,10 @@ private fun CalculatorScreen(
             onSelect = { currency ->
                 onCurrencySelected(currency)
                 if (isPaid && currency != paidCurrency) {
-                    paidText = ""
+                    paidInput = DecimalInput("", locale)
                     paidCode = currency.currencyCode
                 } else if (!isPaid && currency != receivedCurrency) {
-                    receivedText = ""
+                    receivedInput = DecimalInput("", locale)
                     receivedCode = currency.currencyCode
                 }
                 editingCurrency = null
@@ -279,10 +279,12 @@ private fun CalculatorScreen(
         return
     }
 
-    val rate = table?.referenceRate(paidCurrency, receivedCurrency)
+    val rate = table.referenceRate(paidCurrency, receivedCurrency)
     val estimated = selectedDate != null && rate?.isEstimatedFor(selectedDate) == true
-    val paid = parseAmount(paidText, paidCurrency, locale)?.takeIf { it.signum() > 0 }
-    val received = parseAmount(receivedText, receivedCurrency, locale)
+    val paidText = paidInput.displayText(locale, paidCurrency.defaultFractionDigits)
+    val paid = paidInput.value(paidCurrency.defaultFractionDigits)?.takeIf { it.signum() > 0 }
+    val receivedText = receivedInput.displayText(locale, receivedCurrency.defaultFractionDigits)
+    val received = receivedInput.value(receivedCurrency.defaultFractionDigits)
     val paidInvalid = paidText.isNotBlank() && paid == null
     val receivedInvalid = receivedText.isNotBlank() && received == null
     val cost = if (rate != null && paid != null && received != null) {
@@ -335,24 +337,24 @@ private fun CalculatorScreen(
                     receivedText = receivedText,
                     onPaidChange = {
                         if (paidText != it) {
-                            paidText = it
+                            paidInput = DecimalInput(it, locale)
                             amountEditCount++
                         }
                     },
                     onReceivedChange = {
                         if (receivedText != it) {
-                            receivedText = it
+                            receivedInput = DecimalInput(it, locale)
                             amountEditCount++
                         }
                     },
                     onAmountEntryDone = { settledAmountEdit = amountEditCount },
                     onSwitch = {
                         val previousPaidCode = paidCode
-                        val previousPaidText = paidText
+                        val previousPaidInput = paidInput
                         paidCode = receivedCode
-                        paidText = receivedText
+                        paidInput = receivedInput
                         receivedCode = previousPaidCode
-                        receivedText = previousPaidText
+                        receivedInput = previousPaidInput
                         settledAmountEdit = amountEditCount
                     },
                     paidInvalid = paidInvalid,
@@ -563,8 +565,16 @@ private fun RateSummary(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
+        if (paidCurrency == receivedCurrency) {
+            Text(
+                text = stringResource(R.string.same_currency),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
         val ready = state as? RatesState.Ready
-        if (rate != null && ready != null && paidCurrency != receivedCurrency) {
+        if (rate != null && ready != null) {
             RateDateLabel(rate, paidCurrency, receivedCurrency, selectedDate, locale, ready.snapshot.fetchedAt)
             if (selectedDate != null && rate.isEstimatedFor(selectedDate)) {
                 Text(
@@ -578,9 +588,8 @@ private fun RateSummary(
                 state == RatesState.Loading -> R.string.rates_loading
                 state == RatesState.Failed && selectedDate != null -> R.string.historical_rates_failed
                 state == RatesState.Failed -> R.string.rates_failed
-                rate == null && selectedDate != null -> R.string.historical_rate_unavailable
-                rate == null -> R.string.rate_unavailable
-                else -> R.string.same_currency
+                selectedDate != null -> R.string.historical_rate_unavailable
+                else -> R.string.rate_unavailable
             }
             Text(
                 text = stringResource(message),

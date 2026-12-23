@@ -58,14 +58,14 @@ internal fun SettingsScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onSaveThresholds: (CostThresholds) -> Unit,
 ) {
-    var pleasedText by rememberSaveable {
-        mutableStateOf(formatThreshold(thresholds.pleasedBelowPercent, locale))
+    var pleasedInput by rememberDecimalInput(locale) {
+        formatThreshold(thresholds.pleasedBelowPercent, locale)
     }
-    var fairText by rememberSaveable {
-        mutableStateOf(formatThreshold(thresholds.fairBelowPercent, locale))
+    var fairInput by rememberDecimalInput(locale) {
+        formatThreshold(thresholds.fairBelowPercent, locale)
     }
-    val pleased = parseDecimal(pleasedText, locale)
-    val fair = parseDecimal(fairText, locale)
+    val pleased = pleasedInput.value(2)
+    val fair = fairInput.value(2)
     val validThresholds = CostThresholds.create(pleased, fair)
     val percentSign = DecimalFormatSymbols.getInstance(locale).percent.toString()
     val settingsScroll = rememberScrollState()
@@ -128,8 +128,8 @@ internal fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
-                    value = pleasedText,
-                    onValueChange = { pleasedText = it },
+                    value = pleasedInput.displayText(locale, 2),
+                    onValueChange = { pleasedInput = DecimalInput(it, locale) },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.settings_pleased_below)) },
                     suffix = { Text(percentSign) },
@@ -138,8 +138,8 @@ internal fun SettingsScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                 )
                 OutlinedTextField(
-                    value = fairText,
-                    onValueChange = { fairText = it },
+                    value = fairInput.displayText(locale, 2),
+                    onValueChange = { fairInput = DecimalInput(it, locale) },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.settings_fair_below)) },
                     suffix = { Text(percentSign) },
@@ -172,8 +172,8 @@ internal fun SettingsScreen(
                 ) { Text(stringResource(R.string.settings_save_thresholds)) }
                 TextButton(
                     onClick = {
-                        pleasedText = formatThreshold(CostThresholds.Default.pleasedBelowPercent, locale)
-                        fairText = formatThreshold(CostThresholds.Default.fairBelowPercent, locale)
+                        pleasedInput = DecimalInput(formatThreshold(CostThresholds.Default.pleasedBelowPercent, locale), locale)
+                        fairInput = DecimalInput(formatThreshold(CostThresholds.Default.fairBelowPercent, locale), locale)
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text(stringResource(R.string.settings_reset_thresholds)) }
