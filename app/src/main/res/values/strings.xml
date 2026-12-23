@@ -20,11 +20,11 @@
         <item quantity="other">Enter zero or a positive amount using up to %1$d decimal places.</item>
     </plurals>
     <string name="reference_rate">1 %1$s = %2$s %3$s</string>
-    <string name="rate_date">Frankfurter · %1$s</string>
-    <string name="mixed_rate_dates">Frankfurter · %1$s %2$s · %3$s %4$s</string>
-    <string name="rate_date_explanation_title">About the rate date</string>
-    <string name="rate_date_explanation">Frankfurter starts a new day for its latest rate lookup at midnight UTC (GMT). The reference date can differ from the date on your device.</string>
-    <string name="rates_loading">Loading Frankfurter rates…</string>
+    <string name="rate_date">Source date · %1$s</string>
+    <string name="mixed_rate_dates">Source dates · %1$s %2$s · %3$s %4$s</string>
+    <string name="rate_date_explanation_title">About the source date</string>
+    <string name="rate_date_explanation">The rate source starts a new day for its latest rate lookup at midnight UTC (GMT). The reference date can differ from the date on your device.</string>
+    <string name="rates_loading">Loading reference rates…</string>
     <string name="transaction_date">Transaction date</string>
     <string name="rate_latest">Latest</string>
     <string name="change_rate_date_accessibility">Change date, %1$s</string>
@@ -32,10 +32,10 @@
     <string name="apply_rate_date">Apply</string>
     <string name="historical_rate_unavailable">No reference rate available for this pair on this date.</string>
     <string name="historical_rates_failed">Couldn’t load rates for this date. No saved rates are available offline. Check your connection and try again.</string>
-    <string name="historical_rate_date_explanation">Frankfurter can use rates from earlier days when a currency has no observation for the selected date. The cost is estimated if an earlier rate is used.</string>
+    <string name="historical_rate_date_explanation">The rate source can use rates from earlier days when a currency has no observation for the selected date. The cost is estimated if an earlier rate is used.</string>
     <string name="historical_rate_estimated">Estimated using earlier reference rates.</string>
-    <string name="rates_failed">Couldn’t load Frankfurter rates. Check your connection and try again.</string>
-    <string name="refresh_rates">Refresh rates</string>
+    <string name="rates_failed">Couldn’t load reference rates. Check your connection and try again.</string>
+    <string name="refresh_rates">Refresh</string>
     <string name="rates_refreshing">Refreshing…</string>
     <string name="rates_cached">Using saved rates</string>
     <string name="rates_refresh_failed">Couldn’t refresh. Using previous rates.</string>
@@ -50,7 +50,7 @@
     <string name="cost_waiting_for_received">Enter what you received to see the cost.</string>
     <string name="cost_waiting_for_valid_amounts">Check the entered amounts to see the cost.</string>
     <string name="cost_share">%1$s of the amount paid</string>
-    <string name="calculation_disclaimer">Calculations use indicative exchange rates supplied by Frankfurter and are for informational purposes only. Actual provider rates and fees may differ.</string>
+    <string name="calculation_disclaimer">Calculations use indicative exchange rates and are for informational purposes only. Actual provider rates and fees may differ.</string>
     <string name="assessment_competitive">Competitive</string>
     <string name="assessment_fair">Fair</string>
     <string name="assessment_expensive">Expensive</string>
@@ -89,13 +89,13 @@
     <string name="supporter_preview_purchase">Preview purchase · %1$s</string>
     <string name="supporter_preview_reset">Reset preview</string>
     <string name="supporter_preview_note">Simulated purchase. No charge.</string>
-    <string name="view_chart">View chart</string>
+    <string name="view_chart">Chart</string>
     <string name="chart_back">Back</string>
     <string name="chart_refresh">Refresh</string>
     <string name="chart_retry">Retry</string>
     <string name="chart_pair">%1$s / %2$s</string>
     <string name="chart_switch_pair">Switch currency pair</string>
-    <string name="chart_loading">Loading Frankfurter history…</string>
+    <string name="chart_loading">Loading rate history…</string>
     <string name="chart_failed">Couldn’t load the rate history. Check your connection and try again.</string>
     <string name="chart_refresh_failed">Couldn’t refresh. Showing previously loaded history.</string>
     <string name="chart_no_data">No rates available for this period. Try a longer period.</string>

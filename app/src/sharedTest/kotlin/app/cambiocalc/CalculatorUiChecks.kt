@@ -192,7 +192,7 @@ abstract class CalculatorUiChecks {
     fun chartNavigationReversalAndAverageUseSavedHistory() {
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
-        clickDescription(R.string.view_chart)
+        clickText(R.string.view_chart)
         assertChartObservation("EUR", "JPY", "200", chartEnd)
         compose.onNodeWithText(string(R.string.chart_next_date)).assertIsNotEnabled()
         clickText(R.string.chart_previous_date)
@@ -227,7 +227,7 @@ abstract class CalculatorUiChecks {
         clickText(R.string.settings_theme_dark)
         compose.onNodeWithText(string(R.string.settings_theme_dark)).assertIsSelected()
         clickText(R.string.settings_close)
-        compose.onNodeWithContentDescription(string(R.string.view_chart)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.view_chart)).assertDoesNotExist()
         restartCalculator()
         clickText(R.string.settings)
         assertAmount(R.string.settings_pleased_below, "4")

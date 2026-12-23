@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -367,21 +368,27 @@ private fun CalculatorScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
                     ) {
                         if (ratesState != RatesState.Loading) {
                             val refreshing = ready?.status == RateStatus.REFRESHING
                             TextButton(onClick = rates::refresh, enabled = !refreshing) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_refresh),
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                                )
                                 Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
                             }
                         }
+                        Spacer(Modifier.weight(1f))
                         if (paidCurrency != receivedCurrency) {
-                            IconButton(onClick = { showingChart = true }) {
+                            TextButton(onClick = { showingChart = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_chart),
-                                    contentDescription = stringResource(R.string.view_chart),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp).size(18.dp),
                                 )
+                                Text(stringResource(R.string.view_chart))
                             }
                         }
                     }
