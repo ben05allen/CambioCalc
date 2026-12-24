@@ -16,6 +16,33 @@ The calculator starts with EUR and JPY and loads the latest available reference 
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Build a signed release bundle
+
+Increment `versionCode` in `app/build.gradle.kts` for each new Play upload and run `./gradlew :app:bundleRelease`. The unsigned bundle is generated at `app/build/outputs/bundle/release/app-release.aab`.
+
+Keep the upload keystore and password file outside the repository. Set the paths and key alias for your signing credentials and the release output, then sign the bundle using JDK 17's `jarsigner`.
+
+```sh
+signed_bundle=/path/to/CambioCalc-release.aab
+upload_keystore=/path/to/upload-keystore.p12
+upload_password_file=/path/to/password-file
+upload_alias=your-upload-key-alias
+
+jarsigner -keystore "$upload_keystore" \
+  -storetype PKCS12 \
+  -storepass:file "$upload_password_file" \
+  -sigalg SHA256withRSA -digestalg SHA-256 \
+  -signedjar "$signed_bundle" \
+  app/build/outputs/bundle/release/app-release.aab "$upload_alias"
+
+jarsigner -verify -strict \
+  -keystore "$upload_keystore" \
+  -storepass:file "$upload_password_file" \
+  "$signed_bundle" "$upload_alias"
+```
+
+Keep a separate secure backup of the upload keystore and password and use the same upload key for subsequent releases. Upload the signed bundle through Google Play Console, where Play App Signing manages the app signing key used for distribution. [Android app signing documentation](https://developer.android.com/studio/publish/app-signing)
+
 ## Automated device tests
 
 The [shared UI tests](app/src/sharedTest/kotlin/app/cambiocalc/CalculatorUiChecks.kt) use Jetpack Compose to operate the calculator, currency pickers, historical date picker, charts and settings. They cover calculation boundaries, decimal entry, input validation, currency search and switching, saved historical rates and charts, thresholds, appearance settings, the Supporter Owl preview, and access to the disclaimer and legal information.
@@ -142,3 +169,9 @@ A negative cost always produces the pleased expression, even when the pleased th
 The numeric results update as the user enters amounts. The owl remains neutral until 600 milliseconds have passed since the last amount edit, or until the user taps **Done** on the keyboard.
 
 The calculator uses Frankfurter’s supplied rates as its benchmark. The rate summary displays the applicable source dates and cached or estimated rate status.
+
+## License
+
+Copyright © 2026 Ben Allen.
+
+CambioCalc is licensed under the [Apache License, Version 2.0](LICENSE). Third-party components, including the Gradle Wrapper and Android dependencies, retain their own licenses and attribution notices.

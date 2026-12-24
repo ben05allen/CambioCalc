@@ -48,7 +48,8 @@ The first public release would include the existing calculator, historical rates
 - [x] Select English (US) as the default Play Store listing language.
 - [ ] Confirm CambioCalc's app-level trader declaration and any required self-certification, and provide the [published Terms of Service URL](https://ben05allen.github.io/CambioCalc-website/legal/terms.html) in Play Console. [Trader status guidance](https://support.google.com/googleplay/android-developer/answer/17594752)
 - [ ] Begin recruiting around 15–20 Android users with Google accounts who can actively test and remain opted in for two weeks. Aim for a mix of devices, countries and experience with currency exchange.
-- [ ] Set up Play App Signing, generate and securely back up the upload key outside the repository, and build a signed release Android App Bundle (AAB). Increment `versionCode` for each new bundle. The current `targetSdk` of 36 meets the December 2026 submission requirement. [App signing](https://developer.android.com/studio/publish/app-signing) · [Target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878)
+- [x] Generate the CambioCalc upload key outside the repository and build a signed release Android App Bundle (AAB). The initial internal testing bundle was signed and validated on December 24, 2026. See [Internal testing build](#internal-testing-build).
+- [ ] Back up the upload keystore and its password securely to a separate location, and configure Play App Signing in Play Console when uploading the first release. Increment `versionCode` for each subsequent Play upload. The current `targetSdk` is 36. [App signing](https://developer.android.com/studio/publish/app-signing) · [Target API requirements](https://support.google.com/googleplay/android-developer/answer/11926878)
 - [ ] Confirm the Supporter Owl launch decision. If included, set up the merchant payments profile and `supporter_owl` product, then implement Play Billing using a supported version. Monetized developer accounts display their full registered address on Google Play. [Account information](https://support.google.com/googleplay/android-developer/answer/13628312) · [Billing library requirements](https://developer.android.com/google/play/billing/deprecation-faq)
 - [x] Add an About section in Settings with the installed app version, privacy policy, Terms of Service and support contact (`bnln@tb.pro`). Add a brief reference-rate disclaimer beneath calculation results.
 - [x] Publish the [Privacy Policy](https://ben05allen.github.io/CambioCalc-website/legal/privacy.html) and [Terms of Service](https://ben05allen.github.io/CambioCalc-website/legal/terms.html) on the public website, with bundled copies for offline in-app reading. Verify the public HTTPS pages. The privacy policy describes on-device calculations, local data and caches, Frankfurter requests and website hosting. [Frankfurter FAQ](https://frankfurter.dev/#faq) · [Privacy policy requirements](https://support.google.com/googleplay/android-developer/answer/9859455)
@@ -61,6 +62,10 @@ The first public release would include the existing calculator, historical rates
 - [ ] Upload a signed release bundle to the internal testing track and install it on a few trusted testers' phones via Google Play. Verify a fresh install and an update between Play builds, including persisted preferences and cached rates. Existing debug installations may require removal before installation of the Play-signed app.
 - [ ] Run the host and device tests, Android lint and the Play pre-launch report against the release candidate. Fix significant findings and repeat affected device checks.
 - [ ] If billing is included, use Play licence testers to check localized pricing, successful and declined payments, cancellation, pending payments that complete or fail, acknowledgment, duplicate purchase prevention, reinstall/restore, offline ownership, refund/revocation and Play unavailability. The calculator should remain usable throughout. [Billing test guide](https://developer.android.com/google/play/billing/test)
+
+- [ ] Enable R8 code and resource optimization for a subsequent test release and verify the optimized release on devices. Play Console reported DEX optimization and obfuscation warnings for the initial internal bundle. It contains about 17.9 MB of uncompressed DEX code. From February 15, 2027, Google Play requires apps above its 10 MB DEX threshold to meet the applicable 25% optimization, shrinking and obfuscation thresholds. Check the resulting metrics in App bundle explorer before production. [Google Play product requirements](https://support.google.com/googleplay/android-developer/answer/18852573) · [R8 configuration](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
+
+- [ ] Review native debug symbol availability with the next dependency update. Play Console warned that the initial AAB contains native code without a debug symbols file. The only native library is AndroidX Graphics Path 1.0.1 (`libandroidx.graphics.path.so`), supplied through the app dependencies. The original library binaries for all four ABIs are already stripped and lack full symbol tables and debug sections. CambioCalc has no app-owned native code. Configure release native debug symbol collection if usable symbols become available. [Native symbol guidance](https://developer.android.com/build/include-native-symbols)
 
 ### 3. Closed beta (at least 14 days for a new personal account)
 
@@ -77,6 +82,25 @@ The first public release would include the existing calculator, historical rates
 - [ ] Monitor Play Console Android vitals, ratings, support feedback, billing issues and [Frankfurter service status](https://frankfurter.instatus.com/) during the first week. Prepare a higher-version-code corrective release if needed, and use staged rollouts for future updates. [Staged rollout guidance](https://support.google.com/googleplay/android-developer/answer/6346149)
 
 The working estimate from December 22 is four to six weeks to launch, aiming for late January or early February 2027 if tester recruitment, billing and reviews proceed smoothly. Timing depends on the developer account and whether the Supporter Owl is included in the first public release.
+
+## Internal testing build
+
+December 24, 2026 — the first signed Android App Bundle is ready for upload to the internal testing track.
+
+| Item | Value |
+| --- | --- |
+| Package | `app.cambiocalc` |
+| Version | `0.1.0` (version code `1`) |
+| Equivalent source commit | `d5a74f6f8076b7b9e01d67e3a585ca29d6d92767` |
+| Source tree | `cc19f00fb1fd12e7961a1bdbce0d5bc4f48d69c9` |
+| Artifact | `CambioCalc-0.1.0-v1-internal.aab` |
+| SHA-256 | `82e882b21d29cada48bff04bd60278c4935269b13ae930c76a33540d2a511078` |
+
+The source commit was rewritten to normalize author email metadata after building the bundle. Its tree is identical to the original source tree, and the original build commit reference is recorded in the private release archive.
+
+The bundle signature and bundletool validation passed. Bundletool generated a universal APK with the expected package and version, verified APK signatures and 16 KB alignment for all packaged native libraries. The host tests and release lint also passed. Google Play Billing is pending and the release build hides the Supporter Owl purchase preview.
+
+The upload keystore, password and signed bundle are stored outside the repository. The upload certificate is available separately for Play Console.
 
 ## Testing
 

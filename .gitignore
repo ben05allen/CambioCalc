@@ -4,3 +4,22 @@
 *.iml
 build/
 local.properties
+
+# Local signing credentials and secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+keystore.properties
+signing.properties
+upload-password
+.env
+.env.*
+!.env.example
+
+# Generated release artifacts
+*.aab
+*.apk
+*.apks
