@@ -102,6 +102,8 @@ The bundle signature and bundletool validation passed. Bundletool generated a un
 
 The upload keystore, password and signed bundle are stored outside the repository. The upload certificate is available separately for Play Console.
 
+December 24, 2026 — version `0.1.1` (version code `2`) fixes the inline links in the in-app Privacy Policy and Terms of Service. `CambioCalc-0.1.1-v2-internal.aab` is signed with the same upload key and passed bundle validation. All 72 host tests passed, and release lint reported zero errors and 12 warnings. Rollout to Internal testing is pending Play Console access.
+
 ## Testing
 
 ### Automated checks
@@ -149,7 +151,7 @@ The automated results above cover the calculation and settings checks marked com
 
 - [x] **Cross-currency calculation and switching.** Select EUR and JPY, enter €100 and leave **You received** empty. Note the reference amount in yen. Enter a received amount 1,000 yen below that reference amount. The JPY cost should be ¥1,000 (the reference amount is rounded for display). The percentage should be approximately 1,000 divided by the displayed reference amount, multiplied by 100. Switch the cost display to EUR and verify that the percentage stays the same. Tap the exchange arrows to swap the currencies and amounts. The cost should become negative. Switch back to recover the original values.
 - [ ] **Validation and editing.** Try zero in **You paid**, clear **You received**, and try pasting a fractional yen amount into the JPY field. Check that invalid inputs show a message and the cost calculation waits for valid amounts. Enter valid amounts again and verify that the calculation recovers.
-- [ ] **Currency pickers.** Search for USD and JPY by code or currency name. Change one currency and verify that only its amount clears. Select several different currencies and check that up to five recent selections appear in both pickers, most recent first, without duplicates. Reopen the app and check that the recent selections remain.
+- [ ] **Currency pickers.** Search for USD and JPY by code or currency name. Change one currency and verify that only its amount clears. Select several different currencies and check that up to five recent selections appear in both pickers, most recent first, without duplicates. Swap the currencies, close the app and reopen it. Verify that the paid and received currencies retain their swapped positions and that the recent selections remain.
 
 #### Historical rates and refresh
 

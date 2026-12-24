@@ -1,6 +1,5 @@
 package app.cambiocalc
 
-import android.text.Html
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 
 internal enum class LegalDocument(val title: Int, val fileName: String) {
@@ -96,14 +102,20 @@ internal fun AboutSection(onOpenDocument: (LegalDocument) -> Unit) {
     }
 }
 
-private data class LegalParagraph(val isHeading: Boolean, val text: String)
+private data class LegalParagraph(val isHeading: Boolean, val text: AnnotatedString)
 private val legalParagraphPattern = Regex("<(h2|p)>(.*?)</\\1>", RegexOption.DOT_MATCHES_ALL)
 
 @Composable
 internal fun LegalDocumentScreen(document: LegalDocument, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val openLink = rememberAboutLinkHandler()
-    val paragraphs = remember(context, document) {
+    val linkStyles = TextLinkStyles(
+        style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline),
+    )
+    val paragraphs = remember(context, document, linkStyles, openLink) {
+        val linkListener = LinkInteractionListener { link ->
+            if (link is LinkAnnotation.Url) openLink(link.url)
+        }
         // The bundled website articles use headings and paragraphs as their content blocks.
         val article = context.assets.open(document.fileName).bufferedReader().use { reader ->
             reader.readText().substringAfter("<article>").substringBefore("</article>")
@@ -111,7 +123,11 @@ internal fun LegalDocumentScreen(document: LegalDocument, onDismiss: () -> Unit)
         legalParagraphPattern.findAll(article).map { match ->
             LegalParagraph(
                 isHeading = match.groupValues[1] == "h2",
-                text = Html.fromHtml(match.groupValues[2], Html.FROM_HTML_MODE_LEGACY).toString().trim(),
+                text = AnnotatedString.fromHtml(
+                    match.groupValues[2].trim(),
+                    linkStyles = linkStyles,
+                    linkInteractionListener = linkListener,
+                ),
             )
         }.toList()
     }

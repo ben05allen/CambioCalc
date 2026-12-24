@@ -12,7 +12,7 @@ Open this folder in Android Studio with JDK 17, Android SDK 36 and Android SDK B
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-The calculator starts with EUR and JPY and loads the latest available reference rates from Frankfurter. Tap either currency code to search by name or code, or scroll the list. Changing a currency clears the amount on that side. Enter the two amounts to calculate the cost and use the currency buttons to switch its display. The worked example below uses a fixed rate to illustrate the math.
+The calculator starts with EUR and JPY on first use. It remembers the last currency pair on this device, including which currency you paid and which you received. It loads the latest available reference rates from Frankfurter. Tap either currency code to search by name or code, or scroll the list. Changing a currency clears the amount on that side. Enter the two amounts to calculate the cost and use the currency buttons to switch its display. The worked example below uses a fixed rate to illustrate the math.
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 

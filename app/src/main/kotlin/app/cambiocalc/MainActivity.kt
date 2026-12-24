@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
             var themeMode by remember { mutableStateOf(themeSettings.read()) }
             var thresholds by remember { mutableStateOf(thresholdSettings.read()) }
             var recentCurrencies by remember { mutableStateOf(recentCurrencySettings.read()) }
+            val initialPair = remember { recentCurrencySettings.readPair() }
             var supporterPreviewUnlocked by remember {
                 mutableStateOf(if (supporterPreviewAvailable) supporterPreviewSettings.read() else null)
             }
@@ -171,6 +172,8 @@ class MainActivity : ComponentActivity() {
                         thresholds = updatedThresholds
                     },
                     recentCurrencyCodes = recentCurrencies,
+                    initialPair = initialPair,
+                    onPairChange = recentCurrencySettings::savePair,
                     onCurrencySelected = { recentCurrencies = recentCurrencySettings.recordSelection(it) },
                 )
             }
@@ -196,11 +199,13 @@ internal fun CalculatorScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onSaveThresholds: (CostThresholds) -> Unit,
     recentCurrencyCodes: List<String>,
+    initialPair: FxPair,
+    onPairChange: (FxPair) -> Unit,
     onCurrencySelected: (Currency) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    var paidCode by rememberSaveable { mutableStateOf("EUR") }
-    var receivedCode by rememberSaveable { mutableStateOf("JPY") }
+    var paidCurrency by rememberSaveable { mutableStateOf(initialPair.base) }
+    var receivedCurrency by rememberSaveable { mutableStateOf(initialPair.quote) }
     var paidInput by rememberDecimalInput(locale)
     var receivedInput by rememberDecimalInput(locale)
     var showCostInPaidCurrency by rememberSaveable { mutableStateOf(true) }
@@ -221,8 +226,6 @@ internal fun CalculatorScreen(
     }
 
     val scrollState = rememberScrollState()
-    val paidCurrency = Currency.getInstance(paidCode)
-    val receivedCurrency = Currency.getInstance(receivedCode)
     val ratesState = rates.state
     val selectedDate = rates.selectedDate
     if (showingChart && paidCurrency != receivedCurrency) {
@@ -268,10 +271,12 @@ internal fun CalculatorScreen(
                 onCurrencySelected(currency)
                 if (isPaid && currency != paidCurrency) {
                     paidInput = DecimalInput("", locale)
-                    paidCode = currency.currencyCode
+                    paidCurrency = currency
+                    onPairChange(FxPair(currency, receivedCurrency))
                 } else if (!isPaid && currency != receivedCurrency) {
                     receivedInput = DecimalInput("", locale)
-                    receivedCode = currency.currencyCode
+                    receivedCurrency = currency
+                    onPairChange(FxPair(paidCurrency, currency))
                 }
                 editingCurrency = null
             },
@@ -349,11 +354,12 @@ internal fun CalculatorScreen(
                     },
                     onAmountEntryDone = { settledAmountEdit = amountEditCount },
                     onSwitch = {
-                        val previousPaidCode = paidCode
+                        val previousPaidCurrency = paidCurrency
                         val previousPaidInput = paidInput
-                        paidCode = receivedCode
+                        paidCurrency = receivedCurrency
                         paidInput = receivedInput
-                        receivedCode = previousPaidCode
+                        receivedCurrency = previousPaidCurrency
+                        onPairChange(FxPair(paidCurrency, receivedCurrency))
                         receivedInput = previousPaidInput
                         settledAmountEdit = amountEditCount
                     },

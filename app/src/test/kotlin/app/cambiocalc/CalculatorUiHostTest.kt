@@ -1,6 +1,10 @@
 package app.cambiocalc
 
+import android.content.Intent
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -11,11 +15,13 @@ import java.time.LocalDate
 import java.util.Currency
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -23,6 +29,35 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "en-rUS-w360dp-h640dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalculatorUiHostTest : CalculatorUiChecks() {
+    @Test
+    fun legalDocumentLinksOpenTheirDestinations() {
+        compose.onNodeWithText(string(R.string.settings)).performClick()
+        for ((title, links) in listOf(
+            R.string.about_privacy_policy to listOf(
+                "Frankfurter's privacy information" to "https://frankfurter.dev/#faq",
+                "GitHub's privacy statement" to
+                    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+                "Google's privacy policy" to "https://policies.google.com/privacy",
+                "bnln@tb.pro" to "mailto:bnln@tb.pro",
+            ),
+            R.string.about_terms_of_service to listOf("bnln@tb.pro" to "mailto:bnln@tb.pro"),
+        )) {
+            compose.onNodeWithText(string(title)).performScrollTo().performClick()
+            for ((label, url) in links) {
+                compose.onNode(
+                    hasClickAction() and hasAnyAncestor(hasText(label, substring = true)),
+                    useUnmergedTree = true,
+                ).performScrollTo().performClick()
+                scenario.onActivity { activity ->
+                    val intent = shadowOf(activity).nextStartedActivity
+                    assertEquals(Intent.ACTION_VIEW, intent?.action)
+                    assertEquals(url, intent?.dataString)
+                }
+            }
+            compose.onNodeWithText(string(R.string.settings_close)).performClick()
+        }
+    }
+
     @Test
     fun localeChangePreservesBothAmountsAndFurtherEdits() {
         chooseCurrency(R.string.picker_paid, "EUR", "KWD")
@@ -83,6 +118,7 @@ class CalculatorUiHostTest : CalculatorUiChecks() {
                     thresholds = CostThresholds.Default, themeMode = ThemeMode.DEVICE,
                     supporterPreviewUnlocked = null, onSupporterPreviewChange = {}, onThemeChange = {},
                     onSaveThresholds = {}, recentCurrencyCodes = emptyList(), onCurrencySelected = {},
+                    initialPair = FxPair(eur, Currency.getInstance("JPY")), onPairChange = {},
                 )
             }
         }

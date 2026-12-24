@@ -134,7 +134,7 @@ abstract class CalculatorUiChecks {
     }
 
     @Test
-    fun pickerSearchAndRecentCurrenciesSurviveRelaunch() {
+    fun selectedPairSwapsAndRecentCurrenciesSurviveRelaunch() {
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
         chooseCurrency(R.string.picker_paid, "EUR", "USD")
@@ -146,9 +146,15 @@ abstract class CalculatorUiChecks {
         chooseCurrency(R.string.picker_paid, "GBP", "CAD")
         chooseCurrency(R.string.picker_paid, "CAD", "CHF")
         chooseCurrency(R.string.picker_paid, "CHF", "AUD")
-        chooseCurrency(R.string.picker_paid, "AUD", "EUR")
         restartCalculator()
-        openPicker(R.string.picker_received, "JPY")
+        assertPair("AUD", "EUR")
+        clickDescription(R.string.switch_amounts)
+        restartCalculator()
+        assertPair("EUR", "AUD")
+        chooseCurrency(R.string.picker_received, "AUD", "EUR")
+        restartCalculator()
+        assertPair("EUR", "EUR")
+        openPicker(R.string.picker_received, "EUR")
         compose.onNodeWithText(string(R.string.recent_currencies)).assertIsDisplayed()
         // The complete order/cap is also covered by RecentCurrenciesTest.
         compose.onNodeWithText("EUR").assertIsDisplayed()
@@ -329,7 +335,8 @@ abstract class CalculatorUiChecks {
 
     private fun launchCalculator() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        waitForText(R.string.rates_cached)
+        // Same-currency pairs hide the cached-rate label.
+        waitForText(R.string.refresh_rates)
     }
 
     protected fun restartCalculator() {
@@ -337,9 +344,18 @@ abstract class CalculatorUiChecks {
         launchCalculator()
     }
 
-    private fun openPicker(side: Int, current: String) {
+    private fun currencyButton(side: Int, current: String): SemanticsNodeInteraction {
         val label = string(R.string.selected_currency, string(side), Currency.getInstance(current).getDisplayName(locale))
-        compose.onNodeWithContentDescription(label).performScrollTo().performClick()
+        return compose.onNodeWithContentDescription(label).performScrollTo()
+    }
+
+    private fun assertPair(paid: String, received: String) {
+        currencyButton(R.string.picker_paid, paid).assertIsDisplayed()
+        currencyButton(R.string.picker_received, received).assertIsDisplayed()
+    }
+
+    private fun openPicker(side: Int, current: String) {
+        currencyButton(side, current).performClick()
     }
 
     protected fun chooseCurrency(side: Int, current: String, code: String, query: String = code) {
