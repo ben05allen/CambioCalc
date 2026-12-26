@@ -11,6 +11,8 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -29,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -309,6 +312,7 @@ internal fun CalculatorScreen(
         return
     }
 
+    val openSettings = { showingSettings = true }
     val header: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -327,8 +331,8 @@ internal fun CalculatorScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            FilledTonalButton(onClick = { showingSettings = true }) {
-                Text(stringResource(R.string.settings))
+            if (!checkingCost) {
+                FilledTonalButton(onClick = openSettings) { Text(stringResource(R.string.settings)) }
             }
         }
     }
@@ -386,7 +390,22 @@ internal fun CalculatorScreen(
                 modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                TextButton(onClick = back) { Text(stringResource(R.string.chart_back)) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val elevation = ButtonDefaults.filledTonalButtonElevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 0.dp,
+                    )
+                    FilledTonalButton(onClick = back, elevation = elevation) {
+                        Text(stringResource(R.string.chart_back))
+                    }
+                    FilledTonalButton(onClick = openSettings, elevation = elevation) {
+                        Text(stringResource(R.string.settings))
+                    }
+                }
                 header()
                 AmountFields(
                     canChooseCurrency = currencies.isNotEmpty(),
@@ -450,14 +469,13 @@ internal fun CalculatorScreen(
                     }
                 }
                 if (rate != null) {
-                    if (paid != null) {
-                        ReferenceResult(formatMoney(referenceAmount(paid, rate.value), receivedCurrency, locale))
-                    }
                     CostResult(
                         cost = cost,
                         paidCurrency = paidCurrency,
                         receivedCurrency = receivedCurrency,
-                        paidMissing = paid == null,
+                        referenceText = paid?.let {
+                            formatMoney(referenceAmount(it, rate.value), receivedCurrency, locale)
+                        },
                         invalidAmount = paidInvalid || receivedInvalid,
                         showInPaidCurrency = showCostInPaidCurrency,
                         onCurrencyChange = { showCostInPaidCurrency = it },
@@ -752,30 +770,21 @@ internal fun AmountField(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReferenceResult(value: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.reference_amount),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                value,
-                modifier = Modifier.testTag("reference_amount_value"),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.reference_amount),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+        )
+        Text(
+            text = value,
+            modifier = Modifier.testTag("reference_amount_value"),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }
 
@@ -784,7 +793,7 @@ private fun CostResult(
     cost: ConversionCost?,
     paidCurrency: Currency,
     receivedCurrency: Currency,
-    paidMissing: Boolean,
+    referenceText: String?,
     invalidAmount: Boolean,
     showInPaidCurrency: Boolean,
     onCurrencyChange: (Boolean) -> Unit,
@@ -796,6 +805,7 @@ private fun CostResult(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -813,7 +823,7 @@ private fun CostResult(
             if (cost == null) {
                 val message = when {
                     invalidAmount -> R.string.cost_waiting_for_valid_amounts
-                    paidMissing -> R.string.cost_waiting_for_paid
+                    referenceText == null -> R.string.cost_waiting_for_paid
                     else -> R.string.cost_waiting_for_received
                 }
                 Row(
@@ -855,6 +865,9 @@ private fun CostResult(
                         ) { Text(receivedCurrency.currencyCode) }
                     }
                 }
+            }
+            if (referenceText != null) {
+                ReferenceResult(referenceText)
             }
         }
     }
