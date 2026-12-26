@@ -89,12 +89,12 @@ The calculator displays a short explanation of its indicative exchange rates ben
 
 ## Website and legal documents
 
-- [CambioCalc website](https://ben05allen.github.io/CambioCalc-website/)
-- [Privacy Policy](https://ben05allen.github.io/CambioCalc-website/legal/privacy.html)
-- [Terms of Service](https://ben05allen.github.io/CambioCalc-website/legal/terms.html)
+- [CambioCalc website](https://cambiocalc.com/)
+- [Privacy Policy](https://cambiocalc.com/legal/privacy.html)
+- [Terms of Service](https://cambiocalc.com/legal/terms.html)
 - [Contact support](mailto:bnln@tb.pro)
 
-The website source is in [docs/](docs/). The Android build includes the articles from `docs/legal/` as assets so the app and website use the same policy text. The [public website repository](https://github.com/ben05allen/CambioCalc-website) publishes the website files through GitHub Pages. When updating the legal documents, sync the updated contents of `docs/` to that repository, then rebuild the app.
+GitHub Pages publishes [docs/](docs/) from the main branch at the domain specified in [docs/CNAME](docs/CNAME). Edit the policies in `docs/legal/` and rebuild the app to include the same text for offline reading.
 
 ## Cost calculation
 
