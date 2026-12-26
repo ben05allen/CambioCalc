@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -127,13 +128,24 @@ internal fun ConverterScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = onCost, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f)) {
+                Button(
+                    onClick = onCost,
+                    shape = MaterialTheme.shapes.large,
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 0.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(R.drawable.ic_calculator), null)
                         Text(stringResource(R.string.check_cost))
                     }
                 }
-                FilledTonalButton(onClick = onChart, enabled = pair.base != pair.quote, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f)) {
+                FilledTonalButton(
+                    onClick = onChart,
+                    enabled = pair.base != pair.quote,
+                    shape = MaterialTheme.shapes.large,
+                    elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(R.drawable.ic_chart), null)
                         Text(stringResource(R.string.view_chart))
