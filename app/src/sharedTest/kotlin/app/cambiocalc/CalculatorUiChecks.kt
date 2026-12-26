@@ -95,6 +95,33 @@ abstract class CalculatorUiChecks {
     }
 
     @Test
+    fun costUsesOnlyTheLastEditedSideWhenEmpty() {
+        openCost()
+        assertAmount(R.string.amount_paid, "")
+        assertAmount(R.string.amount_received, "")
+        clickText(R.string.chart_back)
+        fun enter(code: String, value: String) {
+            compose.onNode(hasText(string(R.string.convert_amount, code)) and hasSetTextAction())
+                .performScrollTo().performTextReplacement(value)
+        }
+        enter("EUR", "25")
+        openCost()
+        assertAmount(R.string.amount_paid, "25")
+        assertAmount(R.string.amount_received, "")
+        editAmount(R.string.amount_paid, "")
+        clickText(R.string.chart_back)
+        enter("JPY", "123")
+        openCost()
+        assertAmount(R.string.amount_paid, "")
+        assertAmount(R.string.amount_received, "123")
+        clickText(R.string.chart_back)
+        enter("EUR", "40")
+        openCost()
+        assertAmount(R.string.amount_paid, "")
+        assertAmount(R.string.amount_received, "123")
+    }
+
+    @Test
     fun converterKeepsTheEditedAmountAcrossSwapAndCost() {
         val euro = string(R.string.convert_amount, "EUR")
         val yen = string(R.string.convert_amount, "JPY")
@@ -106,6 +133,7 @@ abstract class CalculatorUiChecks {
         currencyButton(R.string.quote_currency, "EUR").assertIsDisplayed()
         openCost()
         assertAmount(R.string.amount_paid, "")
+        assertAmount(R.string.amount_received, "12")
         selectToday()
         clickText(R.string.chart_back)
         compose.onNode(hasText(yen) and hasSetTextAction()).performScrollTo().assert(

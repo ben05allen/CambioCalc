@@ -53,6 +53,7 @@ internal fun CurrencyPickerButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         modifier = modifier.fillMaxWidth().semantics { contentDescription = buttonLabel },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

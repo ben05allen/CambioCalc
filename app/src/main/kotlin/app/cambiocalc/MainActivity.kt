@@ -212,6 +212,7 @@ internal fun CalculatorScreen(
     val paidCurrency = pair.base
     val receivedCurrency = pair.quote
     var checkingCost by rememberSaveable { mutableStateOf(false) }
+    var conversionEdited by rememberSaveable { mutableStateOf(false) }
     var conversion by rememberDecimalInput(locale) { "1" }
     var fromBase by rememberSaveable { mutableStateOf(true) }
     var paidInput by rememberDecimalInput(locale)
@@ -340,13 +341,19 @@ internal fun CalculatorScreen(
             fromBase = fromBase,
             header = header,
             onEdit = { base, text ->
+                conversionEdited = true
                 fromBase = base
                 conversion = DecimalInput(text, locale)
             },
             onChoose = { editingCurrency = if (it) CurrencySide.PAID else CurrencySide.RECEIVED },
             onSwap = ::swap,
             onRefresh = rates::refreshLatest,
-            onCost = { checkingCost = true },
+            onCost = {
+                if (conversionEdited && paidInput.text.isBlank() && receivedInput.text.isBlank()) {
+                    if (fromBase) paidInput = conversion else receivedInput = conversion
+                }
+                checkingCost = true
+            },
             onChart = { showingChart = true },
         )
         return
@@ -543,41 +550,24 @@ private fun AmountFields(
             modifier = modifier,
         )
     }
-    val switchButton: @Composable () -> Unit = {
-        IconButton(
-            onClick = onSwitch,
-            modifier = Modifier.size(width = 48.dp, height = 32.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_switch),
-                contentDescription = stringResource(R.string.switch_amounts),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-
     BoxWithConstraints {
         val stackFields = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                paidPicker(Modifier.weight(1f))
+                IconButton(onClick = onSwitch) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_switch),
+                        contentDescription = stringResource(R.string.switch_amounts),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                receivedPicker(Modifier.weight(1f))
+            }
             if (stackFields) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    paidPicker(Modifier.fillMaxWidth())
-                    paidField(Modifier.fillMaxWidth())
-                }
-                switchButton()
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    receivedPicker(Modifier.fillMaxWidth())
-                    receivedField(Modifier.fillMaxWidth())
-                }
+                paidField(Modifier.fillMaxWidth())
+                receivedField(Modifier.fillMaxWidth())
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    paidPicker(Modifier.weight(1f))
-                    receivedPicker(Modifier.weight(1f))
-                }
-                switchButton()
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     paidField(Modifier.weight(1f))
                     receivedField(Modifier.weight(1f))
