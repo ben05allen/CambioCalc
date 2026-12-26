@@ -23,8 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -53,7 +53,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -118,8 +117,18 @@ internal fun RateHistoryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.chart_back)) }
-                    TextButton(onClick = { viewModel.load(initialPair, force = true) }, enabled = !loading) {
+                    val elevation = ButtonDefaults.filledTonalButtonElevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 0.dp,
+                    )
+                    FilledTonalButton(onClick = onDismiss, elevation = elevation) {
+                        Text(stringResource(R.string.chart_back))
+                    }
+                    FilledTonalButton(
+                        onClick = { viewModel.load(initialPair, force = true) },
+                        enabled = !loading,
+                        elevation = elevation,
+                    ) {
                         Text(stringResource(if (failed) R.string.chart_retry else R.string.chart_refresh))
                     }
                 }
@@ -133,13 +142,10 @@ internal fun RateHistoryScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    IconButton(onClick = { reversed = !reversed }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_switch),
-                            contentDescription = stringResource(R.string.chart_switch_pair),
-                            tint = primary,
-                        )
-                    }
+                    CurrencySwapButton(
+                        onClick = { reversed = !reversed },
+                        contentDescription = stringResource(R.string.chart_switch_pair),
+                    )
                 }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ChartPeriod.entries.forEachIndexed { index, option ->
@@ -185,6 +191,7 @@ internal fun RateHistoryScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder(),
                     ) {

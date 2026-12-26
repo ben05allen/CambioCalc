@@ -32,7 +32,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -556,12 +555,7 @@ private fun AmountFields(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 paidPicker(Modifier.weight(1f))
-                FilledIconButton(onClick = onSwitch) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_switch),
-                        contentDescription = stringResource(R.string.switch_amounts),
-                    )
-                }
+                CurrencySwapButton(onSwitch)
                 receivedPicker(Modifier.weight(1f))
             }
             if (stackFields) {

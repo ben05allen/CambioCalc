@@ -39,6 +39,22 @@ import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
+internal fun CurrencySwapButton(
+    onClick: () -> Unit,
+    contentDescription: String = stringResource(R.string.switch_amounts),
+) {
+    FilledIconButton(
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 8.dp).size(56.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_switch),
+            contentDescription = contentDescription,
+        )
+    }
+}
+
+@Composable
 internal fun ConverterScreen(
     pair: FxPair,
     locale: Locale,
@@ -84,10 +100,7 @@ internal fun ConverterScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CurrencyPickerButton(stringResource(R.string.base_currency), pair.base, table != null,
                         locale, { onChoose(true) }, Modifier.weight(1f))
-                    FilledIconButton(onClick = onSwap) {
-                        Icon(painterResource(R.drawable.ic_switch), stringResource(R.string.switch_amounts),
-                        )
-                    }
+                    CurrencySwapButton(onSwap)
                     CurrencyPickerButton(stringResource(R.string.quote_currency), pair.quote, table != null,
                         locale, { onChoose(false) }, Modifier.weight(1f))
                 }
