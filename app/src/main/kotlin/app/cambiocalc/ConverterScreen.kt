@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Icon
@@ -141,10 +140,11 @@ internal fun ConverterScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 0.dp)
                 Button(
                     onClick = onCost,
                     shape = MaterialTheme.shapes.large,
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 0.dp),
+                    elevation = elevation,
                     modifier = Modifier.weight(1f),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -152,11 +152,11 @@ internal fun ConverterScreen(
                         Text(stringResource(R.string.check_cost))
                     }
                 }
-                FilledTonalButton(
+                Button(
                     onClick = onChart,
                     enabled = pair.base != pair.quote,
                     shape = MaterialTheme.shapes.large,
-                    elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
+                    elevation = elevation,
                     modifier = Modifier.weight(1f),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
