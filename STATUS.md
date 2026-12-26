@@ -6,6 +6,8 @@ See [README.md](README.md) for the project description, app usage, calculation m
 
 ## Current status
 
+The feature/converter-home branch opens with the latest rate and a two-way converter. Check cost and View chart use the selected pair. Transaction amounts and historical dates belong to Check cost. All 78 host tests passed. Debug lint reported four version warnings and zero errors. Both debug APKs built successfully. Device review of the new layout and keyboard is pending.
+
 Version 0.1.0 supports currency conversion cost calculations, latest and historical reference rates, offline caching, exchange rate charts, customizable cost assessment thresholds and appearance settings.
 
 The Supporter Owl artwork and debug-build purchase preview are implemented. Google Play Billing integration is pending.

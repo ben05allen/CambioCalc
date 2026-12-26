@@ -42,7 +42,8 @@ internal class RatesViewModel(
     var selectedDate by mutableStateOf(savedState.get<String>("rateDate")?.let(LocalDate::parse))
         private set
 
-    private var latestState by mutableStateOf<RatesState>(RatesState.Loading)
+    var latestState by mutableStateOf<RatesState>(RatesState.Loading)
+        private set
     private var historicalState by mutableStateOf<RatesState>(RatesState.Loading)
     private var latestJob: Job? = null
     private var historicalJob: Job? = null
@@ -74,6 +75,8 @@ internal class RatesViewModel(
         loadRates(null, force = false)
         selectedDate?.let { loadRates(it, force = false) }
     }
+
+    fun refreshLatest() = loadRates(null, force = true)
 
     fun refresh() = loadRates(selectedDate, force = true)
 

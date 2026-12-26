@@ -60,6 +60,7 @@ class CalculatorUiHostTest : CalculatorUiChecks() {
 
     @Test
     fun localeChangePreservesBothAmountsAndFurtherEdits() {
+        openCost()
         chooseCurrency(R.string.picker_paid, "EUR", "KWD")
         chooseCurrency(R.string.picker_received, "JPY", "USD")
         editAmount(R.string.amount_paid, "1.234")
@@ -79,6 +80,7 @@ class CalculatorUiHostTest : CalculatorUiChecks() {
 
     @Test
     fun localeChangePreservesUnsavedThresholds() {
+        openCost()
         chooseCurrency(R.string.picker_received, "JPY", "EUR")
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "97.25")
@@ -123,6 +125,7 @@ class CalculatorUiHostTest : CalculatorUiChecks() {
             }
         }
         compose.runOnIdle { check(model.state is RatesState.Ready) }
+        openCost()
         chooseCurrency(R.string.picker_received, "JPY", "EUR")
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "97")

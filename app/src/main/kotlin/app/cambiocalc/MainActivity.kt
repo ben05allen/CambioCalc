@@ -204,8 +204,16 @@ internal fun CalculatorScreen(
     onCurrencySelected: (Currency) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    var paidCurrency by rememberSaveable { mutableStateOf(initialPair.base) }
-    var receivedCurrency by rememberSaveable { mutableStateOf(initialPair.quote) }
+    val pairSaver = androidx.compose.runtime.saveable.listSaver<FxPair, String>(
+        save = { listOf(it.base.currencyCode, it.quote.currencyCode) },
+        restore = { FxPair(Currency.getInstance(it[0]), Currency.getInstance(it[1])) },
+    )
+    var pair by rememberSaveable(stateSaver = pairSaver) { mutableStateOf(initialPair) }
+    val paidCurrency = pair.base
+    val receivedCurrency = pair.quote
+    var checkingCost by rememberSaveable { mutableStateOf(false) }
+    var conversion by rememberDecimalInput(locale) { "1" }
+    var fromBase by rememberSaveable { mutableStateOf(true) }
     var paidInput by rememberDecimalInput(locale)
     var receivedInput by rememberDecimalInput(locale)
     var showCostInPaidCurrency by rememberSaveable { mutableStateOf(true) }
@@ -225,7 +233,16 @@ internal fun CalculatorScreen(
         }
     }
 
-    val scrollState = rememberScrollState()
+    fun swap() {
+        pair = pair.reversed()
+        onPairChange(pair)
+        fromBase = !fromBase
+        val previousPaid = paidInput
+        paidInput = receivedInput
+        receivedInput = previousPaid
+        settledAmountEdit = amountEditCount
+    }
+
     val ratesState = rates.state
     val selectedDate = rates.selectedDate
     if (showingChart && paidCurrency != receivedCurrency) {
@@ -236,7 +253,9 @@ internal fun CalculatorScreen(
     }
     val ready = ratesState as? RatesState.Ready
     val table = ready?.snapshot?.table
-    val currencies = rates.currencies
+    val currencies = if (checkingCost) rates.currencies else {
+        (rates.latestState as? RatesState.Ready)?.snapshot?.table?.currencies.orEmpty()
+    }
     if (showingSettings) {
         val dismiss = { showingSettings = false }
         BackHandler(onBack = dismiss)
@@ -261,7 +280,12 @@ internal fun CalculatorScreen(
         val dismiss = { editingCurrency = null }
         BackHandler(onBack = dismiss)
         CurrencySelectionScreen(
-            title = stringResource(if (isPaid) R.string.picker_paid else R.string.picker_received),
+            title = stringResource(when {
+                checkingCost && isPaid -> R.string.picker_paid
+                checkingCost -> R.string.picker_received
+                isPaid -> R.string.base_currency
+                else -> R.string.quote_currency
+            }),
             selected = if (isPaid) paidCurrency else receivedCurrency,
             currencies = currencies,
             recentCurrencyCodes = recentCurrencyCodes,
@@ -271,12 +295,12 @@ internal fun CalculatorScreen(
                 onCurrencySelected(currency)
                 if (isPaid && currency != paidCurrency) {
                     paidInput = DecimalInput("", locale)
-                    paidCurrency = currency
-                    onPairChange(FxPair(currency, receivedCurrency))
+                    pair = FxPair(currency, receivedCurrency)
+                    onPairChange(pair)
                 } else if (!isPaid && currency != receivedCurrency) {
                     receivedInput = DecimalInput("", locale)
-                    receivedCurrency = currency
-                    onPairChange(FxPair(paidCurrency, currency))
+                    pair = FxPair(paidCurrency, currency)
+                    onPairChange(pair)
                 }
                 editingCurrency = null
             },
@@ -284,6 +308,51 @@ internal fun CalculatorScreen(
         return
     }
 
+    val header: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val showSupporterOwl = supporterPreviewUnlocked == true
+            Image(
+                painter = painterResource(if (showSupporterOwl) R.drawable.owl_supporter else R.drawable.ic_cambio),
+                contentDescription = if (showSupporterOwl) stringResource(R.string.supporter_owl) else null,
+                modifier = Modifier.size(36.dp),
+            )
+            Text(
+                text = stringResource(if (checkingCost) R.string.check_cost else R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            TextButton(onClick = { showingSettings = true }) {
+                Text(stringResource(R.string.settings))
+            }
+        }
+    }
+    if (!checkingCost) {
+        ConverterScreen(
+            pair = pair,
+            locale = locale,
+            state = rates.latestState,
+            input = conversion,
+            fromBase = fromBase,
+            header = header,
+            onEdit = { base, text ->
+                fromBase = base
+                conversion = DecimalInput(text, locale)
+            },
+            onChoose = { editingCurrency = if (it) CurrencySide.PAID else CurrencySide.RECEIVED },
+            onSwap = ::swap,
+            onRefresh = rates::refreshLatest,
+            onCost = { checkingCost = true },
+            onChart = { showingChart = true },
+        )
+        return
+    }
+    val back = { checkingCost = false }
+    BackHandler(onBack = back)
     val rate = table.referenceRate(paidCurrency, receivedCurrency)
     val estimated = selectedDate != null && rate?.isEstimatedFor(selectedDate) == true
     val paidText = paidInput.displayText(locale, paidCurrency.defaultFractionDigits)
@@ -302,7 +371,7 @@ internal fun CalculatorScreen(
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .imePadding()
-                .verticalScroll(scrollState)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -310,27 +379,8 @@ internal fun CalculatorScreen(
                 modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val showSupporterOwl = supporterPreviewUnlocked == true
-                    Image(
-                        painter = painterResource(if (showSupporterOwl) R.drawable.owl_supporter else R.drawable.ic_cambio),
-                        contentDescription = if (showSupporterOwl) stringResource(R.string.supporter_owl) else null,
-                        modifier = Modifier.size(36.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    TextButton(onClick = { showingSettings = true }) {
-                        Text(stringResource(R.string.settings))
-                    }
-                }
+                TextButton(onClick = back) { Text(stringResource(R.string.chart_back)) }
+                header()
                 AmountFields(
                     canChooseCurrency = currencies.isNotEmpty(),
                     paidCurrency = paidCurrency,
@@ -353,16 +403,7 @@ internal fun CalculatorScreen(
                         }
                     },
                     onAmountEntryDone = { settledAmountEdit = amountEditCount },
-                    onSwitch = {
-                        val previousPaidCurrency = paidCurrency
-                        val previousPaidInput = paidInput
-                        paidCurrency = receivedCurrency
-                        paidInput = receivedInput
-                        receivedCurrency = previousPaidCurrency
-                        onPairChange(FxPair(paidCurrency, receivedCurrency))
-                        receivedInput = previousPaidInput
-                        settledAmountEdit = amountEditCount
-                    },
+                    onSwitch = ::swap,
                     paidInvalid = paidInvalid,
                     receivedInvalid = receivedInvalid,
                 )
@@ -546,20 +587,25 @@ private fun AmountFields(
     }
 }
 
-private fun Currency.keyboardType(): KeyboardType =
+internal fun Currency.keyboardType(): KeyboardType =
     if (defaultFractionDigits == 0) KeyboardType.Number else KeyboardType.Decimal
 
 @Composable
-private fun RateSummary(
+internal fun RateSummary(
     state: RatesState,
     rate: ReferenceRate?,
     paidCurrency: Currency,
     receivedCurrency: Currency,
     selectedDate: LocalDate?,
     locale: Locale,
+    prominent: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (prominent) Alignment.CenterHorizontally else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         if (rate != null) {
             Text(
                 stringResource(
@@ -568,7 +614,7 @@ private fun RateSummary(
                     formatRate(rate.value, locale),
                     receivedCurrency.currencyCode,
                 ),
-                style = MaterialTheme.typography.titleMedium,
+                style = if (prominent) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
             )
         }
         if (paidCurrency == receivedCurrency) {
@@ -694,7 +740,7 @@ private fun RateDateLabel(
 }
 
 @Composable
-private fun AmountField(
+internal fun AmountField(
     value: String,
     onValueChange: (String) -> Unit,
     onDone: () -> Unit,

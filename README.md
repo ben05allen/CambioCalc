@@ -12,7 +12,7 @@ Open this folder in Android Studio with JDK 17, Android SDK 36 and Android SDK B
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-The calculator starts with EUR and JPY on first use. It remembers the last currency pair on this device, including which currency you paid and which you received. It loads the latest available reference rates from Frankfurter. Tap either currency code to search by name or code, or scroll the list. Changing a currency clears the amount on that side. Enter the two amounts to calculate the cost and use the currency buttons to switch its display. The worked example below uses a fixed rate to illustrate the math.
+CambioCalc opens with EUR and JPY on first use and remembers the last currency pair in order. Enter an amount in either field to convert it at the latest available reference rate. Tap the arrows to swap the currencies and their amounts. Choose **Check cost** to compare an actual exchange against the reference rate. The worked example below uses a fixed rate to illustrate the math.
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -73,14 +73,20 @@ For [Firebase Test Lab](https://firebase.google.com/docs/test-lab/android/instru
 
 Continue to check live rate refresh, real connectivity loss and recovery, TalkBack, keyboard usability and visual layout on test devices. See the checklist in [STATUS.md](STATUS.md).
 
-## Calculator screen
+## Currency converter
+
+The rate shows the value of one unit of the left currency. Tap the source date for details or **Refresh** to request updated rates. Changing a currency keeps the number you typed and recalculates the other field. Correct any highlighted decimal places when switching to a currency with different precision.
+
+**View chart** opens the selected pair’s history. Reversing the chart applies only to that view. **Check cost** shares the pair with the converter and keeps its own amounts and transaction date. Back returns to the latest conversion.
+
+## Check cost
 
 - **You paid** on the left is the total in the source currency, including any fees paid in that currency. **You received** on the right is the net amount in the destination currency.
-- Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
+- Changing a currency here clears the transaction amount on that side. Each side has its own currency picker. Tap its currency code to open the scrollable list and search by name or code.
 - Both pickers show up to five recently selected currencies at the top, most recent first, followed by the other currencies in code order. Recent selections are shared between the pickers and saved on the device.
 - Tap the exchange arrows between the currencies and amounts to switch the two sides and recalculate the result in the opposite direction.
 - Tap **Latest** under **Transaction date** to choose the date of a past exchange. The calculator keeps both amounts and uses the selected day's reference rates. Tap **Use latest** to switch back.
-- Tap **Chart** to see exchange rate history for the selected pair. Choose a period from one week to one year, or year to date, and optionally display a rolling average. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
+- Tap **View chart** to see exchange rate history for the selected pair. Choose a period from one week to one year, or year to date, and optionally display a rolling average. Use **Refresh** to fetch updated history or tap the exchange arrows beside the pair to reverse the chart. Tap a point or use **Previous date** and **Next date** to explore individual observations.
 - With only the amount paid, the calculator shows the amount it would buy at the reference rate. With both amounts, it shows **Cost vs. reference rate** and the cost as a percentage of the total paid.
 - The currency toggle next to the cost switches the displayed cost amount between the left and right currencies. The percentage always uses the total paid as its basis.
 - Open **Settings** to choose **Light**, **Dark**, or **Device** appearance. Changes apply and are saved immediately. Device appearance follows Android's light or dark mode and is the default.

@@ -89,7 +89,7 @@
     <string name="supporter_preview_purchase">Preview purchase · %1$s</string>
     <string name="supporter_preview_reset">Reset preview</string>
     <string name="supporter_preview_note">Simulated purchase. No charge.</string>
-    <string name="view_chart">Chart</string>
+    <string name="view_chart">View chart</string>
     <string name="chart_back">Back</string>
     <string name="chart_refresh">Refresh</string>
     <string name="chart_retry">Retry</string>
@@ -107,4 +107,8 @@
     <string name="chart_next_date">Next date</string>
     <string name="chart_tap_hint">Tap the chart or use the date buttons to explore available rates.</string>
     <string name="chart_description">Exchange rate chart. Lowest rate %1$s, highest rate %2$s.</string>
+    <string name="check_cost">Check cost</string>
+    <string name="convert_amount">%1$s amount</string>
+    <string name="base_currency">Base currency</string>
+    <string name="quote_currency">Quote currency</string>
 </resources>

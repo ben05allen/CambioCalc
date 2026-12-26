@@ -76,7 +76,45 @@ abstract class CalculatorUiChecks {
     }
 
     @Test
+    fun converterEditsBothSidesAndValidatesCurrencyPrecision() {
+        fun amount(code: String) = compose.onNode(hasText(string(R.string.convert_amount, code)) and hasSetTextAction())
+            .performScrollTo()
+
+        amount("JPY").performTextReplacement("155")
+        amount("EUR").assert(SemanticsMatcher.expectValue(
+            SemanticsProperties.EditableText, AnnotatedString("1${decimal}55"),
+        ))
+        chooseCurrency(R.string.quote_currency, "JPY", "KWD")
+        amount("KWD").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("155")))
+        amount("KWD").performTextReplacement("1${decimal}234")
+        chooseCurrency(R.string.quote_currency, "KWD", "JPY")
+        amount("JPY").assert(SemanticsMatcher.expectValue(
+            SemanticsProperties.EditableText, AnnotatedString("1${decimal}234"),
+        ))
+        amount("EUR").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
+
+    @Test
+    fun converterKeepsTheEditedAmountAcrossSwapAndCost() {
+        val euro = string(R.string.convert_amount, "EUR")
+        val yen = string(R.string.convert_amount, "JPY")
+        compose.onNode(hasText(euro) and hasSetTextAction()).performScrollTo().performTextReplacement("12")
+        compose.onNode(hasText(yen) and hasSetTextAction()).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("1200")))
+        clickDescription(R.string.switch_amounts)
+        currencyButton(R.string.base_currency, "JPY").assertIsDisplayed()
+        currencyButton(R.string.quote_currency, "EUR").assertIsDisplayed()
+        openCost()
+        assertAmount(R.string.amount_paid, "")
+        selectToday()
+        clickText(R.string.chart_back)
+        compose.onNode(hasText(yen) and hasSetTextAction()).performScrollTo().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("1200")))
+    }
+
+    @Test
     fun costBoundariesAndDecimalAmounts() {
+        openCost()
         chooseCurrency(R.string.picker_received, "JPY", "EUR")
         editAmount(R.string.amount_paid, "100")
         for ((received, cost, percent, assessment) in listOf(
@@ -100,6 +138,7 @@ abstract class CalculatorUiChecks {
 
     @Test
     fun crossCurrencySwitchingAndInvalidAmounts() {
+        openCost()
         editAmount(R.string.amount_paid, "100")
         assertReference("10000", jpy)
         showText(R.string.cost_waiting_for_received)
@@ -135,6 +174,7 @@ abstract class CalculatorUiChecks {
 
     @Test
     fun selectedPairSwapsAndRecentCurrenciesSurviveRelaunch() {
+        openCost()
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
         chooseCurrency(R.string.picker_paid, "EUR", "USD")
@@ -147,12 +187,15 @@ abstract class CalculatorUiChecks {
         chooseCurrency(R.string.picker_paid, "CAD", "CHF")
         chooseCurrency(R.string.picker_paid, "CHF", "AUD")
         restartCalculator()
+        openCost()
         assertPair("AUD", "EUR")
         clickDescription(R.string.switch_amounts)
         restartCalculator()
+        openCost()
         assertPair("EUR", "AUD")
         chooseCurrency(R.string.picker_received, "AUD", "EUR")
         restartCalculator()
+        openCost()
         assertPair("EUR", "EUR")
         openPicker(R.string.picker_received, "EUR")
         compose.onNodeWithText(string(R.string.recent_currencies)).assertIsDisplayed()
@@ -166,6 +209,7 @@ abstract class CalculatorUiChecks {
 
     @Test
     fun historicalDatesKeepAmountsAndUseSavedRates() {
+        openCost()
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
         selectToday()
@@ -196,9 +240,11 @@ abstract class CalculatorUiChecks {
 
     @Test
     fun chartNavigationReversalAndAverageUseSavedHistory() {
+        openCost()
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
-        clickText(R.string.view_chart)
+        clickText(R.string.chart_back)
+        compose.onNodeWithText(string(R.string.view_chart)).performClick()
         assertChartObservation("EUR", "JPY", "200", chartEnd)
         compose.onNodeWithText(string(R.string.chart_next_date)).assertIsNotEnabled()
         clickText(R.string.chart_previous_date)
@@ -211,6 +257,7 @@ abstract class CalculatorUiChecks {
         compose.onNodeWithContentDescription(string(R.string.chart_average_line, 14))
             .performScrollTo().assertIsDisplayed()
         clickText(R.string.chart_back)
+        openCost()
         assertAmount(R.string.amount_paid, "100")
         assertAmount(R.string.amount_received, "9000")
         assertCost("10", eur, "10", R.string.assessment_expensive)
@@ -218,6 +265,7 @@ abstract class CalculatorUiChecks {
 
     @Test
     fun settingsValidationAndPersistence() {
+        openCost()
         chooseCurrency(R.string.picker_received, "JPY", "EUR")
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "97")
@@ -264,6 +312,7 @@ abstract class CalculatorUiChecks {
 
     @Test
     fun aboutInformationAndCalculationDisclaimerAreAccessible() {
+        openCost()
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
         showText(R.string.calculation_disclaimer)
@@ -335,7 +384,11 @@ abstract class CalculatorUiChecks {
 
     private fun launchCalculator() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        // Same-currency pairs hide the cached-rate label.
+        waitForText(R.string.refresh_rates)
+    }
+
+    protected fun openCost() {
+        compose.onNodeWithText(string(R.string.check_cost)).performClick()
         waitForText(R.string.refresh_rates)
     }
 

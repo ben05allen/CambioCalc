@@ -27,6 +27,7 @@ class DeviceChecksTest : CalculatorUiChecks() {
             for (language in listOf("en-US", "de-DE")) {
                 manager.applicationLocales = LocaleList.forLanguageTags(language)
                 compose.waitUntil(20_000) { locale.toLanguageTag() == language }
+                openCost()
                 chooseCurrency(R.string.picker_received, "JPY", "EUR")
                 editAmount(R.string.amount_paid, "125${decimal}50")
                 editAmount(R.string.amount_received, "100${decimal}40")
@@ -42,6 +43,7 @@ class DeviceChecksTest : CalculatorUiChecks() {
     @Test
     @Suppress("DEPRECATION") // WindowManager.defaultDisplay is needed on API 26.
     fun largeTextAndRotationKeepCalculatorState() {
+        openCost()
         editAmount(R.string.amount_paid, "100")
         editAmount(R.string.amount_received, "9000")
         selectToday()
