@@ -19,6 +19,8 @@
         <item quantity="one">Enter zero or a positive amount using up to %1$d decimal place.</item>
         <item quantity="other">Enter zero or a positive amount using up to %1$d decimal places.</item>
     </plurals>
+    <string name="rate_heading">Reference rate</string>
+    <string name="chart_heading">Rate history</string>
     <string name="reference_rate">1 %1$s = %2$s %3$s</string>
     <string name="rate_date">Source date · %1$s</string>
     <string name="mixed_rate_dates">Source dates · %1$s %2$s · %3$s %4$s</string>

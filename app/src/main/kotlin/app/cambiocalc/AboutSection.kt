@@ -3,17 +3,16 @@ package app.cambiocalc
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,8 +55,7 @@ internal fun AboutSection(onOpenDocument: (LegalDocument) -> Unit) {
     }
     var showingSupport by rememberSaveable { mutableStateOf(false) }
 
-    HorizontalDivider()
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Panel(spacing = 4.dp) {
         Text(
             text = stringResource(R.string.about_heading),
             style = MaterialTheme.typography.titleMedium,
@@ -68,13 +67,9 @@ internal fun AboutSection(onOpenDocument: (LegalDocument) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LegalDocument.entries.forEach { document ->
-            TextButton(onClick = { onOpenDocument(document) }) {
-                Text(stringResource(document.title))
-            }
+            AboutLink(stringResource(document.title)) { onOpenDocument(document) }
         }
-        TextButton(onClick = { showingSupport = true }) {
-            Text(stringResource(R.string.about_contact_support))
-        }
+        AboutLink(stringResource(R.string.about_contact_support)) { showingSupport = true }
     }
 
     if (showingSupport) {
@@ -99,6 +94,15 @@ internal fun AboutSection(onOpenDocument: (LegalDocument) -> Unit) {
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun AboutLink(label: String, onClick: () -> Unit) {
+    HorizontalDivider()
+    TextButton(onClick = onClick, contentPadding = PaddingValues(0.dp)) {
+        Text(label, Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(20.dp))
     }
 }
 
@@ -133,41 +137,33 @@ internal fun LegalDocumentScreen(document: LegalDocument, onDismiss: () -> Unit)
     }
     val siteUrl = stringResource(R.string.about_public_site_url).trimEnd('/')
 
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(document.title),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall,
-                )
+    AppPage(maxWidth = 640.dp) {
+        Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageHeader(stringResource(document.title)) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) }
             }
-            HorizontalDivider(Modifier.widthIn(max = 640.dp))
-            Column(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f)
-                    .verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                paragraphs.forEach { paragraph ->
-                    if (paragraph.isHeading) {
-                        Text(
-                            text = paragraph.text,
-                            modifier = Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    } else {
-                        Text(paragraph.text, style = MaterialTheme.typography.bodyMedium)
+            Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    paragraphs.forEach { paragraph ->
+                        if (paragraph.isHeading) {
+                            Text(
+                                text = paragraph.text,
+                                modifier = Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        } else {
+                            Text(paragraph.text, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
-            TextButton(onClick = { openLink("$siteUrl/legal/${document.fileName}") }) {
+            TextButton(
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                onClick = { openLink("$siteUrl/legal/${document.fileName}") },
+            ) {
                 Text(stringResource(R.string.about_view_online))
             }
         }

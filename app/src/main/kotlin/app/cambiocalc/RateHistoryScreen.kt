@@ -3,33 +3,21 @@ package app.cambiocalc
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,13 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -100,191 +91,146 @@ internal fun RateHistoryScreen(
     val primary = MaterialTheme.colorScheme.primary
     val averageColor = MaterialTheme.colorScheme.tertiary
 
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Box(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding()
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            contentAlignment = Alignment.TopCenter,
+    ScrollPage(maxWidth = 620.dp) {
+        PageHeader(
+            title = stringResource(R.string.chart_heading),
+            leading = { BackButton(onDismiss) },
         ) {
-            Column(
-                modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            TextButton(
+                onClick = { viewModel.load(initialPair, force = true) },
+                enabled = !loading,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.chart_back))
-                    }
-                    TextButton(
-                        onClick = { viewModel.load(initialPair, force = true) },
-                        enabled = !loading,
+                Icon(painterResource(R.drawable.ic_refresh), null, Modifier.padding(end = 6.dp).size(18.dp))
+                Text(stringResource(if (failed) R.string.chart_retry else R.string.chart_refresh))
+            }
+        }
+        FeaturePanel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.chart_pair, pair.base.currencyCode, pair.quote.currencyCode),
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                CurrencySwapButton(
+                    onClick = { reversed = !reversed },
+                    contentDescription = stringResource(R.string.chart_switch_pair),
+                    vertical = false,
+                )
+            }
+            ChoiceBar(ChartPeriod.entries, period, { period = it }) { it.label }
+        }
+        if (snapshot == null) {
+            Panel(alignment = Alignment.CenterHorizontally) {
+                if (loading) CircularProgressIndicator()
+                Text(stringResource(if (failed) R.string.chart_failed else R.string.chart_loading))
+            }
+        } else {
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (failed) {
+                Text(stringResource(R.string.chart_refresh_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (state.saveFailed) {
+                Text(stringResource(R.string.rates_save_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val end = snapshot.endDate
+            val start = period.startDate(end)
+            val observations = remember(snapshot, pair) { snapshot.observationsFor(pair) }
+            val points = remember(observations, start, end) { observations.within(start, end) }
+            val average = remember(observations, start, end, showAverage, averageDays) {
+                if (showAverage) observations.rollingAverage(averageDays).within(start, end)
+                else emptyList()
+            }
+            Panel(padding = 16.dp) {
+                if (points.isEmpty()) {
+                    Text(stringResource(R.string.chart_no_data))
+                } else {
+                    val selectedIndex = points.indexOfFirst { it.date.toEpochDay() == selectedDay }
+                        .takeIf { it >= 0 } ?: points.lastIndex
+                    val selected = points[selectedIndex]
+                    val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+                    Column(
+                        modifier = Modifier.semantics(mergeDescendants = true) {
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(stringResource(if (failed) R.string.chart_retry else R.string.chart_refresh))
+                        Text(
+                            stringResource(
+                                R.string.reference_rate, pair.base.currencyCode,
+                                formatRate(selected.value, locale), pair.quote.currencyCode,
+                            ),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            stringResource(R.string.rate_date, selected.date.format(dateFormatter)),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        TextButton(
+                            enabled = selectedIndex > 0,
+                            onClick = { selectedDay = points[selectedIndex - 1].date.toEpochDay() },
+                        ) { Text(stringResource(R.string.chart_previous_date)) }
+                        TextButton(
+                            enabled = selectedIndex < points.lastIndex,
+                            onClick = { selectedDay = points[selectedIndex + 1].date.toEpochDay() },
+                        ) { Text(stringResource(R.string.chart_next_date)) }
+                    }
+                    ExchangeRateChart(
+                        points, average, start, end, selected, locale, primary, averageColor,
+                        onSelect = { selectedDay = it.date.toEpochDay() },
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ChartLegend(stringResource(R.string.chart_rate_line), primary)
+                        if (showAverage) {
+                            ChartLegend(stringResource(R.string.chart_average_line, averageDays), averageColor, dashed = true)
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.chart_tap_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
+            }
+            Panel(spacing = 4.dp) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().toggleable(
+                        value = showAverage, role = Role.Switch, onValueChange = { showAverage = it },
+                    ).padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        stringResource(R.string.chart_pair, pair.base.currencyCode, pair.quote.currencyCode),
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        stringResource(R.string.chart_rolling_average), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                    CurrencySwapButton(
-                        onClick = { reversed = !reversed },
-                        contentDescription = stringResource(R.string.chart_switch_pair),
+                    Switch(checked = showAverage, onCheckedChange = null)
+                }
+                if (showAverage) {
+                    val averageLabel = stringResource(R.string.chart_average_line, averageDays)
+                    Text(averageLabel, style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        modifier = Modifier.semantics { contentDescription = averageLabel },
+                        value = averageDays.toFloat(),
+                        onValueChange = { averageDays = it.roundToInt() },
+                        valueRange = MIN_AVERAGE_DAYS.toFloat()..MAX_AVERAGE_DAYS.toFloat(),
+                        steps = MAX_AVERAGE_DAYS - MIN_AVERAGE_DAYS - 1,
                     )
-                }
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    ChartPeriod.entries.forEachIndexed { index, option ->
-                        SegmentedButton(
-                            selected = period == option,
-                            onClick = { period = option },
-                            shape = SegmentedButtonDefaults.itemShape(index, ChartPeriod.entries.size),
-                            icon = {},
-                        ) { Text(option.label) }
-                    }
-                }
-                if (snapshot == null) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = CardDefaults.outlinedCardBorder(),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            if (loading) CircularProgressIndicator()
-                            Text(stringResource(if (failed) R.string.chart_failed else R.string.chart_loading))
-                        }
-                    }
-                } else {
-                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (failed) {
-                        Text(stringResource(R.string.chart_refresh_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (state.saveFailed) {
-                        Text(stringResource(R.string.rates_save_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    val end = snapshot.endDate
-                    val start = period.startDate(end)
-                    val observations = remember(snapshot, pair) { snapshot.observationsFor(pair) }
-                    val points = remember(observations, start, end) { observations.within(start, end) }
-                    val average = remember(observations, start, end, showAverage, averageDays) {
-                        if (showAverage) observations.rollingAverage(averageDays).within(start, end)
-                        else emptyList()
-                    }
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = CardDefaults.outlinedCardBorder(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (points.isEmpty()) {
-                                Text(stringResource(R.string.chart_no_data))
-                            } else {
-                                val selectedIndex = points.indexOfFirst { it.date.toEpochDay() == selectedDay }
-                                    .takeIf { it >= 0 } ?: points.lastIndex
-                                val selected = points[selectedIndex]
-                                val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-                                Column(
-                                    modifier = Modifier.semantics(mergeDescendants = true) {
-                                        liveRegion = LiveRegionMode.Polite
-                                    },
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(
-                                        stringResource(
-                                            R.string.reference_rate, pair.base.currencyCode,
-                                            formatRate(selected.value, locale), pair.quote.currencyCode,
-                                        ),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        stringResource(R.string.rate_date, selected.date.format(dateFormatter)),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    TextButton(
-                                        enabled = selectedIndex > 0,
-                                        onClick = { selectedDay = points[selectedIndex - 1].date.toEpochDay() },
-                                    ) { Text(stringResource(R.string.chart_previous_date)) }
-                                    TextButton(
-                                        enabled = selectedIndex < points.lastIndex,
-                                        onClick = { selectedDay = points[selectedIndex + 1].date.toEpochDay() },
-                                    ) { Text(stringResource(R.string.chart_next_date)) }
-                                }
-                                ExchangeRateChart(
-                                    points, average, start, end, selected, locale, primary, averageColor,
-                                    onSelect = { selectedDay = it.date.toEpochDay() },
-                                )
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    ChartLegend(stringResource(R.string.chart_rate_line), primary)
-                                    if (showAverage) {
-                                        ChartLegend(stringResource(R.string.chart_average_line, averageDays), averageColor, dashed = true)
-                                    }
-                                }
-                                Text(
-                                    stringResource(R.string.chart_tap_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().toggleable(
-                                value = showAverage, role = Role.Switch, onValueChange = { showAverage = it },
-                            ).padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                stringResource(R.string.chart_rolling_average), Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Switch(checked = showAverage, onCheckedChange = null)
-                        }
-                        if (showAverage) {
-                            val averageLabel = stringResource(R.string.chart_average_line, averageDays)
-                            Text(averageLabel, style = MaterialTheme.typography.bodyMedium)
-                            Slider(
-                                modifier = Modifier.semantics { contentDescription = averageLabel },
-                                value = averageDays.toFloat(),
-                                onValueChange = { averageDays = it.roundToInt() },
-                                valueRange = MIN_AVERAGE_DAYS.toFloat()..MAX_AVERAGE_DAYS.toFloat(),
-                                steps = MAX_AVERAGE_DAYS - MIN_AVERAGE_DAYS - 1,
-                            )
-                            Text(
-                                stringResource(R.string.chart_average_explanation),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    Text(
+                        stringResource(R.string.chart_average_explanation),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -318,6 +264,7 @@ private fun ExchangeRateChart(
 ) {
     val axis = remember(points, average) { rateAxis(points + average) }
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val surface = MaterialTheme.colorScheme.surface
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val labelStyle = TextStyle(color = labelColor, fontSize = 11.sp)
     val measurer = rememberTextMeasurer()
@@ -374,7 +321,6 @@ private fun ExchangeRateChart(
             }
             dates.forEachIndexed { index, date ->
                 val x = xFor(date)
-                drawLine(gridColor, Offset(x, top), Offset(x, bottom), strokeWidth = 1.dp.toPx())
                 val label = xLabels[index]
                 val labelX = (x - label.size.width / 2f).coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f))
                 drawText(label, topLeft = Offset(labelX, bottom + gap / 2))
@@ -382,14 +328,16 @@ private fun ExchangeRateChart(
 
             val selectedPoint = Offset(xFor(selected.date), yFor(selected.value.toDouble()))
             drawLine(labelColor.copy(alpha = 0.5f), Offset(selectedPoint.x, top), Offset(selectedPoint.x, bottom))
-            drawRateLine(points.map { Offset(xFor(it.date), yFor(it.value.toDouble())) }, rateColor)
+            drawRateLine(points.map { Offset(xFor(it.date), yFor(it.value.toDouble())) }, rateColor, fillTo = bottom)
             drawRateLine(average.map { Offset(xFor(it.date), yFor(it.value.toDouble())) }, averageColor, dashed = true)
+            drawCircle(rateColor.copy(alpha = .16f), radius = 9.dp.toPx(), center = selectedPoint)
+            drawCircle(surface, radius = 6.dp.toPx(), center = selectedPoint)
             drawCircle(rateColor, radius = 4.dp.toPx(), center = selectedPoint)
         }
     }
 }
 
-private fun DrawScope.drawRateLine(points: List<Offset>, color: Color, dashed: Boolean = false) {
+private fun DrawScope.drawRateLine(points: List<Offset>, color: Color, dashed: Boolean = false, fillTo: Float? = null) {
     if (points.isEmpty()) return
     if (points.size == 1) {
         drawCircle(color, radius = 3.dp.toPx(), center = points.first())
@@ -399,10 +347,20 @@ private fun DrawScope.drawRateLine(points: List<Offset>, color: Color, dashed: B
         moveTo(points.first().x, points.first().y)
         for (point in points.drop(1)) lineTo(point.x, point.y)
     }
+    if (fillTo != null) {
+        val area = Path().apply {
+            addPath(path)
+            lineTo(points.last().x, fillTo)
+            lineTo(points.first().x, fillTo)
+            close()
+        }
+        drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = .22f), Color.Transparent), endY = fillTo))
+    }
     drawPath(
         path, color,
         style = Stroke(
-            width = 2.dp.toPx(),
+            width = if (dashed) 2.dp.toPx() else 2.5.dp.toPx(),
+            join = StrokeJoin.Round,
             pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null,
         ),
     )

@@ -1,12 +1,14 @@
 # CambioCalc development status
 
-Last updated December 24, 2026.
+Last updated December 26, 2026.
 
 See [README.md](README.md) for the project description, app usage, calculation methodology and build instructions. Update this file as development progresses, recording outstanding issues, decisions and verification results.
 
 ## Current status
 
-The feature/converter-home branch opens with the latest rate and a two-way converter. Check cost and View chart use the selected pair. Transaction amounts and historical dates belong to Check cost. All 78 host tests passed. Debug lint reported four version warnings and zero errors. Both debug APKs built successfully. Device review of the new layout and keyboard is pending.
+The feature/converter-home branch opens with the latest rate and a two-way converter. Check cost and View chart use the selected pair. Transaction amounts and historical dates belong to Check cost.
+
+The Android screens share light and dark themes, page headers and panel styles. The converter and Check cost pair each amount with its currency selector. Robolectric previews covered both themes, long amounts and large text. All 81 host tests passed. Debug lint reported four version warnings and zero errors. Both debug APKs built successfully. Device review of the new layout and keyboard is pending.
 
 Version 0.1.0 supports currency conversion cost calculations, latest and historical reference rates, offline caching, exchange rate charts, customizable cost assessment thresholds and appearance settings.
 

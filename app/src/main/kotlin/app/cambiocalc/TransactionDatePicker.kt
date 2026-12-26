@@ -2,15 +2,18 @@ package app.cambiocalc
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,7 +54,7 @@ internal fun TransactionDatePicker(
     val dateLabel = selectedDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
         ?: stringResource(R.string.rate_latest)
     val changeDateLabel = stringResource(R.string.change_rate_date_accessibility, dateLabel)
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = stringResource(R.string.transaction_date),
             style = MaterialTheme.typography.labelLarge,
@@ -61,7 +65,9 @@ internal fun TransactionDatePicker(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(
+            FilledTonalButton(
+                shape = MaterialTheme.shapes.medium,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 onClick = { showingCalendar = true },
                 modifier = Modifier.weight(1f).semantics { contentDescription = changeDateLabel },
             ) {
@@ -69,8 +75,9 @@ internal fun TransactionDatePicker(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(dateLabel)
-                    Text("▾")
+                    Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(18.dp))
+                    Text(dateLabel, Modifier.weight(1f))
+                    Icon(painterResource(R.drawable.ic_down), null, Modifier.size(18.dp))
                 }
             }
             if (selectedDate != null) {

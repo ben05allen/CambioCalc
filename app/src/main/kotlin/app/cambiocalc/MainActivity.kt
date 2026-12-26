@@ -11,40 +11,20 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -84,40 +63,6 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val OWL_ASSESSMENT_DELAY_MILLIS = 600L
-
-private val lightColors = lightColorScheme(
-    primary = Color(0xFF125840),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE4EEDC),
-    onPrimaryContainer = Color(0xFF143D30),
-    secondaryContainer = Color(0xFFCDE6D2),
-    onSecondaryContainer = Color(0xFF103628),
-    background = Color(0xFFF7F7EF),
-    onBackground = Color(0xFF1D241E),
-    surface = Color(0xFFFFFEF8),
-    surfaceContainerHigh = Color.White,
-    onSurface = Color(0xFF1D241E),
-    onSurfaceVariant = Color(0xFF46524A),
-    outline = Color(0xFF6F7B72),
-    outlineVariant = Color(0xFFD6DED1),
-)
-
-private val darkColors = darkColorScheme(
-    primary = Color(0xFFADDCBE),
-    onPrimary = Color(0xFF0A3728),
-    primaryContainer = Color(0xFF214638),
-    onPrimaryContainer = Color(0xFFDFF4E5),
-    secondaryContainer = Color(0xFF355446),
-    onSecondaryContainer = Color(0xFFD8F0E0),
-    background = Color(0xFF141B16),
-    onBackground = Color(0xFFE7EDE4),
-    surface = Color(0xFF1B231D),
-    surfaceContainerHigh = Color(0xFF253129),
-    onSurface = Color(0xFFE7EDE4),
-    onSurfaceVariant = Color(0xFFBDCBBF),
-    outline = Color(0xFF89968B),
-    outlineVariant = Color(0xFF445046),
-)
 
 class MainActivity : ComponentActivity() {
     private val rates by viewModels<RatesViewModel> { RatesViewModel.Factory }
@@ -154,7 +99,11 @@ class MainActivity : ComponentActivity() {
                     ) { darkTheme },
                 )
             }
-            MaterialTheme(colorScheme = if (darkTheme) darkColors else lightColors) {
+            MaterialTheme(
+                colorScheme = if (darkTheme) darkColors else lightColors,
+                typography = cambioTypography,
+                shapes = cambioShapes,
+            ) {
                 CalculatorScreen(
                     rates = rates,
                     history = history,
@@ -314,27 +263,10 @@ internal fun CalculatorScreen(
     }
 
     val openSettings = { showingSettings = true }
-    val header: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val showSupporterOwl = supporterPreviewUnlocked == true
-            Image(
-                painter = painterResource(if (showSupporterOwl) R.drawable.owl_supporter else R.drawable.ic_cambio),
-                contentDescription = if (showSupporterOwl) stringResource(R.string.supporter_owl) else null,
-                modifier = Modifier.size(36.dp),
-            )
-            Text(
-                text = stringResource(if (checkingCost) R.string.check_cost else R.string.app_name),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            if (!checkingCost) {
-                TextButton(onClick = openSettings) { Text(stringResource(R.string.settings)) }
-            }
+    val settingsButton: @Composable () -> Unit = {
+        TextButton(onClick = openSettings) {
+            Icon(painterResource(R.drawable.ic_settings), null, Modifier.padding(end = 6.dp).size(18.dp))
+            Text(stringResource(R.string.settings))
         }
     }
     if (!checkingCost) {
@@ -344,7 +276,20 @@ internal fun CalculatorScreen(
             state = rates.latestState,
             input = conversion,
             fromBase = fromBase,
-            header = header,
+            header = {
+                PageHeader(
+                    title = stringResource(R.string.app_name),
+                    leading = {
+                        val supporter = supporterPreviewUnlocked == true
+                        Image(
+                            painterResource(if (supporter) R.drawable.owl_supporter else R.drawable.ic_cambio),
+                            if (supporter) stringResource(R.string.supporter_owl) else null,
+                            Modifier.size(40.dp),
+                        )
+                    },
+                    action = settingsButton,
+                )
+            },
             onEdit = { base, text ->
                 conversionEdited = true
                 fromBase = base
@@ -377,118 +322,87 @@ internal fun CalculatorScreen(
         conversionCost(paid, received, rate.value)
     } else null
 
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+    ScrollPage {
+        PageHeader(
+            title = stringResource(R.string.check_cost),
+            leading = { BackButton(back) },
+            action = settingsButton,
+        )
+        AmountFields(
+            canChooseCurrency = currencies.isNotEmpty(),
+            paidCurrency = paidCurrency,
+            receivedCurrency = receivedCurrency,
+            onChoosePaidCurrency = { editingCurrency = CurrencySide.PAID },
+            onChooseReceivedCurrency = { editingCurrency = CurrencySide.RECEIVED },
+            locale = locale,
+            paidText = paidText,
+            receivedText = receivedText,
+            onPaidChange = {
+                if (paidText != it) {
+                    paidInput = DecimalInput(it, locale)
+                    amountEditCount++
+                }
+            },
+            onReceivedChange = {
+                if (receivedText != it) {
+                    receivedInput = DecimalInput(it, locale)
+                    amountEditCount++
+                }
+            },
+            onAmountEntryDone = { settledAmountEdit = amountEditCount },
+            onSwitch = ::swap,
+            paidInvalid = paidInvalid,
+            receivedInvalid = receivedInvalid,
+        )
+        Panel(spacing = 8.dp) {
+            TransactionDatePicker(
+                selectedDate = selectedDate,
+                locale = locale,
+                onDateSelected = rates::selectDate,
+            )
+            RateSummary(ratesState, rate, paidCurrency, receivedCurrency, selectedDate, locale)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = back) {
-                        Text(stringResource(R.string.chart_back))
-                    }
-                    TextButton(onClick = openSettings) {
-                        Text(stringResource(R.string.settings))
-                    }
+                if (ratesState != RatesState.Loading) {
+                    RefreshButton(ratesState, rates::refresh)
                 }
-                header()
-                AmountFields(
-                    canChooseCurrency = currencies.isNotEmpty(),
-                    paidCurrency = paidCurrency,
-                    receivedCurrency = receivedCurrency,
-                    onChoosePaidCurrency = { editingCurrency = CurrencySide.PAID },
-                    onChooseReceivedCurrency = { editingCurrency = CurrencySide.RECEIVED },
-                    locale = locale,
-                    paidText = paidText,
-                    receivedText = receivedText,
-                    onPaidChange = {
-                        if (paidText != it) {
-                            paidInput = DecimalInput(it, locale)
-                            amountEditCount++
-                        }
-                    },
-                    onReceivedChange = {
-                        if (receivedText != it) {
-                            receivedInput = DecimalInput(it, locale)
-                            amountEditCount++
-                        }
-                    },
-                    onAmountEntryDone = { settledAmountEdit = amountEditCount },
-                    onSwitch = ::swap,
-                    paidInvalid = paidInvalid,
-                    receivedInvalid = receivedInvalid,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TransactionDatePicker(
-                        selectedDate = selectedDate,
-                        locale = locale,
-                        onDateSelected = rates::selectDate,
-                    )
-                    RateSummary(ratesState, rate, paidCurrency, receivedCurrency, selectedDate, locale)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (ratesState != RatesState.Loading) {
-                            val refreshing = ready?.status == RateStatus.REFRESHING
-                            TextButton(onClick = rates::refresh, enabled = !refreshing) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_refresh),
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp).size(18.dp),
-                                )
-                                Text(stringResource(if (refreshing) R.string.rates_refreshing else R.string.refresh_rates))
-                            }
-                        }
-                        Spacer(Modifier.weight(1f))
-                        if (paidCurrency != receivedCurrency) {
-                            TextButton(onClick = { showingChart = true }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_chart),
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp).size(18.dp),
-                                )
-                                Text(stringResource(R.string.view_chart))
-                            }
-                        }
-                    }
-                }
-                if (rate != null) {
-                    CostResult(
-                        cost = cost,
-                        paidCurrency = paidCurrency,
-                        receivedCurrency = receivedCurrency,
-                        referenceText = paid?.let {
-                            formatMoney(referenceAmount(it, rate.value), receivedCurrency, locale)
-                        },
-                        invalidAmount = paidInvalid || receivedInvalid,
-                        showInPaidCurrency = showCostInPaidCurrency,
-                        onCurrencyChange = { showCostInPaidCurrency = it },
-                        locale = locale,
-                        thresholds = thresholds,
-                        amountsSettled = settledAmountEdit == amountEditCount,
-                        estimated = estimated,
-                    )
-                    if (paid != null) {
-                        Text(
-                            text = stringResource(R.string.calculation_disclaimer),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Spacer(Modifier.weight(1f))
+                if (paidCurrency != receivedCurrency) {
+                    TextButton(onClick = { showingChart = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chart),
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 6.dp).size(18.dp),
                         )
+                        Text(stringResource(R.string.view_chart))
                     }
                 }
+            }
+        }
+        if (rate != null) {
+            CostResult(
+                cost = cost,
+                paidCurrency = paidCurrency,
+                receivedCurrency = receivedCurrency,
+                referenceText = paid?.let {
+                    formatMoney(referenceAmount(it, rate.value), receivedCurrency, locale)
+                },
+                invalidAmount = paidInvalid || receivedInvalid,
+                showInPaidCurrency = showCostInPaidCurrency,
+                onCurrencyChange = { showCostInPaidCurrency = it },
+                locale = locale,
+                thresholds = thresholds,
+                amountsSettled = settledAmountEdit == amountEditCount,
+                estimated = estimated,
+            )
+            if (paid != null) {
+                Text(
+                    text = stringResource(R.string.calculation_disclaimer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -511,78 +425,26 @@ private fun AmountFields(
     paidInvalid: Boolean,
     receivedInvalid: Boolean,
 ) {
-    val paidPicker: @Composable (Modifier) -> Unit = { modifier ->
-        CurrencyPickerButton(
-            title = stringResource(R.string.picker_paid),
-            selected = paidCurrency,
-            enabled = canChooseCurrency,
+    AmountPanel(onSwitch) { paid ->
+        val currency = if (paid) paidCurrency else receivedCurrency
+        val digits = currency.defaultFractionDigits
+        CurrencyAmount(
+            currency = currency,
             locale = locale,
-            onClick = onChoosePaidCurrency,
-            modifier = modifier,
-        )
-    }
-    val receivedPicker: @Composable (Modifier) -> Unit = { modifier ->
-        CurrencyPickerButton(
-            title = stringResource(R.string.picker_received),
-            selected = receivedCurrency,
+            title = stringResource(if (paid) R.string.picker_paid else R.string.picker_received),
             enabled = canChooseCurrency,
-            locale = locale,
-            onClick = onChooseReceivedCurrency,
-            modifier = modifier,
-        )
-    }
-    val paidField: @Composable (Modifier) -> Unit = { modifier ->
-        AmountField(
-            value = paidText,
-            onValueChange = onPaidChange,
+            onChoose = if (paid) onChoosePaidCurrency else onChooseReceivedCurrency,
+            value = if (paid) paidText else receivedText,
+            onValueChange = if (paid) onPaidChange else onReceivedChange,
             onDone = onAmountEntryDone,
-            label = stringResource(R.string.amount_paid),
-            error = if (paidInvalid) {
-                val digits = paidCurrency.defaultFractionDigits
-                pluralStringResource(R.plurals.invalid_paid, digits, digits)
-            } else null,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = paidCurrency.keyboardType(),
-                imeAction = ImeAction.Next,
-            ),
-            modifier = modifier,
+            imeAction = if (paid) ImeAction.Next else ImeAction.Done,
+            label = stringResource(if (paid) R.string.amount_paid else R.string.amount_received),
+            error = when {
+                paid && paidInvalid -> pluralStringResource(R.plurals.invalid_paid, digits, digits)
+                !paid && receivedInvalid -> pluralStringResource(R.plurals.invalid_received, digits, digits)
+                else -> null
+            },
         )
-    }
-    val receivedField: @Composable (Modifier) -> Unit = { modifier ->
-        AmountField(
-            value = receivedText,
-            onValueChange = onReceivedChange,
-            onDone = onAmountEntryDone,
-            label = stringResource(R.string.amount_received),
-            error = if (receivedInvalid) {
-                val digits = receivedCurrency.defaultFractionDigits
-                pluralStringResource(R.plurals.invalid_received, digits, digits)
-            } else null,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = receivedCurrency.keyboardType(),
-                imeAction = ImeAction.Done,
-            ),
-            modifier = modifier,
-        )
-    }
-    BoxWithConstraints {
-        val stackFields = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                paidPicker(Modifier.weight(1f))
-                CurrencySwapButton(onSwitch)
-                receivedPicker(Modifier.weight(1f))
-            }
-            if (stackFields) {
-                paidField(Modifier.fillMaxWidth())
-                receivedField(Modifier.fillMaxWidth())
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    paidField(Modifier.weight(1f))
-                    receivedField(Modifier.weight(1f))
-                }
-            }
-        }
     }
 }
 
@@ -598,11 +460,9 @@ internal fun RateSummary(
     selectedDate: LocalDate?,
     locale: Locale,
     prominent: Boolean = false,
-    modifier: Modifier = Modifier,
+    dialogColors: ColorScheme = MaterialTheme.colorScheme,
 ) {
     Column(
-        modifier = modifier,
-        horizontalAlignment = if (prominent) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (rate != null) {
@@ -626,7 +486,7 @@ internal fun RateSummary(
         }
         val ready = state as? RatesState.Ready
         if (rate != null && ready != null) {
-            RateDateLabel(rate, paidCurrency, receivedCurrency, selectedDate, locale, ready.snapshot.fetchedAt)
+            RateDateLabel(rate, paidCurrency, receivedCurrency, selectedDate, locale, ready.snapshot.fetchedAt, dialogColors)
             if (selectedDate != null && rate.isEstimatedFor(selectedDate)) {
                 Text(
                     text = stringResource(R.string.historical_rate_estimated),
@@ -672,6 +532,7 @@ private fun RateDateLabel(
     selectedDate: LocalDate?,
     locale: Locale,
     fetchedAt: Instant,
+    dialogColors: ColorScheme,
 ) {
     var showExplanation by rememberSaveable { mutableStateOf(false) }
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
@@ -717,60 +578,27 @@ private fun RateDateLabel(
             .withLocale(locale)
             .withZone(ZoneId.systemDefault())
             .format(fetchedAt)
-        AlertDialog(
-            onDismissRequest = { showExplanation = false },
-            title = { Text(stringResource(R.string.rate_date_explanation_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(
-                        if (selectedDate == null) R.string.rate_date_explanation
-                        else R.string.historical_rate_date_explanation,
-                    ))
-                    Text(stringResource(R.string.rates_last_fetched, localFetchTime))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showExplanation = false }) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-        )
+        MaterialTheme(colorScheme = dialogColors) {
+            AlertDialog(
+                onDismissRequest = { showExplanation = false },
+                title = { Text(stringResource(R.string.rate_date_explanation_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(
+                            if (selectedDate == null) R.string.rate_date_explanation
+                            else R.string.historical_rate_date_explanation,
+                        ))
+                        Text(stringResource(R.string.rates_last_fetched, localFetchTime))
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showExplanation = false }) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                },
+            )
+        }
     }
-}
-
-@Composable
-internal fun AmountField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onDone: () -> Unit,
-    label: String,
-    error: String?,
-    keyboardOptions: KeyboardOptions,
-    modifier: Modifier = Modifier,
-    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
-) {
-    val fieldColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    OutlinedTextField(
-        value = value,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = fieldColor,
-            unfocusedContainerColor = fieldColor,
-            errorContainerColor = fieldColor,
-        ),
-        onValueChange = onValueChange,
-        modifier = modifier,
-        textStyle = textStyle,
-        label = { Text(label) },
-        supportingText = if (error != null) ({ Text(error) }) else null,
-        isError = error != null,
-        singleLine = true,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = KeyboardActions(onDone = {
-            onDone()
-            defaultKeyboardAction(ImeAction.Done)
-        }),
-        shape = RoundedCornerShape(16.dp),
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -780,7 +608,7 @@ private fun ReferenceResult(value: String) {
         Text(
             text = stringResource(R.string.reference_amount),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
@@ -805,73 +633,51 @@ private fun CostResult(
     amountsSettled: Boolean,
     estimated: Boolean,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(if (estimated && cost != null) R.string.estimated_cost_label else R.string.cost_label),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (cost == null) {
-                val message = when {
-                    invalidAmount -> R.string.cost_waiting_for_valid_amounts
-                    referenceText == null -> R.string.cost_waiting_for_paid
-                    else -> R.string.cost_waiting_for_received
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Image(painterResource(R.drawable.owl_neutral), null, Modifier.size(56.dp))
-                    Text(stringResource(message), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                }
+    FeaturePanel {
+        Text(
+            text = stringResource(if (estimated && cost != null) R.string.estimated_cost_label else R.string.cost_label),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (cost == null) {
+            val message = when {
+                invalidAmount -> R.string.cost_waiting_for_valid_amounts
+                referenceText == null -> R.string.cost_waiting_for_paid
+                else -> R.string.cost_waiting_for_received
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Image(painterResource(R.drawable.owl_neutral), null, Modifier.size(56.dp))
+                Text(stringResource(message), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            val costText = if (showInPaidCurrency) {
+                formatMoney(cost.inPaidCurrency, paidCurrency, locale)
             } else {
-                val costText = if (showInPaidCurrency) {
-                    formatMoney(cost.inPaidCurrency, paidCurrency, locale)
-                } else {
-                    formatMoney(cost.inReceivedCurrency, receivedCurrency, locale)
-                }
-                Text(
-                    text = costText,
-                    modifier = Modifier.testTag("cost_amount_value"),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringResource(R.string.cost_share, formatShare(cost.shareOfAmountPaid, locale)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                val assessment = if (amountsSettled) thresholds.assess(cost.shareOfAmountPaid) else null
-                OwlAssessment(assessment)
-                if (paidCurrency != receivedCurrency) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(top = 4.dp)) {
-                        SegmentedButton(
-                            selected = showInPaidCurrency,
-                            onClick = { onCurrencyChange(true) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        ) { Text(paidCurrency.currencyCode) }
-                        SegmentedButton(
-                            selected = !showInPaidCurrency,
-                            onClick = { onCurrencyChange(false) },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        ) { Text(receivedCurrency.currencyCode) }
-                    }
+                formatMoney(cost.inReceivedCurrency, receivedCurrency, locale)
+            }
+            Text(
+                text = costText,
+                modifier = Modifier.testTag("cost_amount_value"),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.cost_share, formatShare(cost.shareOfAmountPaid, locale)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            val assessment = if (amountsSettled) thresholds.assess(cost.shareOfAmountPaid) else null
+            OwlAssessment(assessment)
+            if (paidCurrency != receivedCurrency) {
+                ChoiceBar(listOf(true, false), showInPaidCurrency, onCurrencyChange) {
+                    if (it) paidCurrency.currencyCode else receivedCurrency.currencyCode
                 }
             }
-            if (referenceText != null) {
-                ReferenceResult(referenceText)
-            }
+        }
+        if (referenceText != null) {
+            ReferenceResult(referenceText)
         }
     }
 }

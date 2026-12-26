@@ -2,29 +2,14 @@ package app.cambiocalc
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,116 +61,94 @@ internal fun SettingsScreen(
         return
     }
 
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Box(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding()
-                .verticalScroll(settingsScroll).padding(24.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings),
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) }
-                }
+    ScrollPage(scroll = settingsScroll) {
+        PageHeader(stringResource(R.string.settings)) {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) }
+        }
+        Panel {
+            Text(
+                text = stringResource(R.string.settings_appearance),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            ChoiceBar(ThemeMode.entries, themeMode, onThemeChange) { mode ->
+                stringResource(when (mode) {
+                    ThemeMode.LIGHT -> R.string.settings_theme_light
+                    ThemeMode.DARK -> R.string.settings_theme_dark
+                    ThemeMode.DEVICE -> R.string.settings_theme_device
+                })
+            }
+        }
+        Panel {
+            Text(
+                text = stringResource(R.string.settings_cost_thresholds),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.settings_threshold_explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = pleasedInput.displayText(locale, 2),
+                onValueChange = { pleasedInput = DecimalInput(it, locale) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.settings_pleased_below)) },
+                suffix = { Text(percentSign) },
+                singleLine = true,
+                isError = pleased == null || pleased >= BigDecimal("100"),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+            )
+            OutlinedTextField(
+                value = fairInput.displayText(locale, 2),
+                onValueChange = { fairInput = DecimalInput(it, locale) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.settings_fair_below)) },
+                suffix = { Text(percentSign) },
+                singleLine = true,
+                isError = fair == null || fair > BigDecimal("100") || (pleased != null && fair <= pleased),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            )
+            if (validThresholds == null) {
                 Text(
-                    text = stringResource(R.string.settings_appearance),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
+                    text = stringResource(R.string.settings_threshold_error),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                 )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        val label = when (mode) {
-                            ThemeMode.LIGHT -> R.string.settings_theme_light
-                            ThemeMode.DARK -> R.string.settings_theme_dark
-                            ThemeMode.DEVICE -> R.string.settings_theme_device
-                        }
-                        SegmentedButton(
-                            selected = themeMode == mode,
-                            onClick = { onThemeChange(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-                            icon = {},
-                        ) { Text(stringResource(label)) }
-                    }
-                }
+            } else {
                 Text(
-                    text = stringResource(R.string.settings_cost_thresholds),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(R.string.settings_threshold_explanation),
+                    text = stringResource(
+                        R.string.settings_expensive_from,
+                        NumberFormat.getPercentInstance(locale).apply {
+                            maximumFractionDigits = 2
+                        }.format(validThresholds.fairBelowPercent.movePointLeft(2)),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
-                    value = pleasedInput.displayText(locale, 2),
-                    onValueChange = { pleasedInput = DecimalInput(it, locale) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.settings_pleased_below)) },
-                    suffix = { Text(percentSign) },
-                    singleLine = true,
-                    isError = pleased == null || pleased >= BigDecimal("100"),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                )
-                OutlinedTextField(
-                    value = fairInput.displayText(locale, 2),
-                    onValueChange = { fairInput = DecimalInput(it, locale) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.settings_fair_below)) },
-                    suffix = { Text(percentSign) },
-                    singleLine = true,
-                    isError = fair == null || fair > BigDecimal("100") || (pleased != null && fair <= pleased),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                )
-                if (validThresholds == null) {
-                    Text(
-                        text = stringResource(R.string.settings_threshold_error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(
-                            R.string.settings_expensive_from,
-                            NumberFormat.getPercentInstance(locale).apply {
-                                maximumFractionDigits = 2
-                            }.format(validThresholds.fairBelowPercent.movePointLeft(2)),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Button(
-                    onClick = { validThresholds?.let(onSaveThresholds) },
-                    enabled = validThresholds != null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.settings_save_thresholds)) }
-                TextButton(
-                    onClick = {
-                        pleasedInput = DecimalInput(formatThreshold(CostThresholds.Default.pleasedBelowPercent, locale), locale)
-                        fairInput = DecimalInput(formatThreshold(CostThresholds.Default.fairBelowPercent, locale), locale)
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) { Text(stringResource(R.string.settings_reset_thresholds)) }
-                if (supporterPreviewUnlocked != null) {
-                    SupporterOwlPreview(
-                        unlocked = supporterPreviewUnlocked,
-                        onPreviewChange = onSupporterPreviewChange,
-                    )
-                }
-                AboutSection(onOpenDocument = { selectedDocument = it })
             }
+            Button(
+                onClick = { validThresholds?.let(onSaveThresholds) },
+                enabled = validThresholds != null,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            ) { Text(stringResource(R.string.settings_save_thresholds)) }
+            TextButton(
+                onClick = {
+                    pleasedInput = DecimalInput(formatThreshold(CostThresholds.Default.pleasedBelowPercent, locale), locale)
+                    fairInput = DecimalInput(formatThreshold(CostThresholds.Default.fairBelowPercent, locale), locale)
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) { Text(stringResource(R.string.settings_reset_thresholds)) }
         }
+        if (supporterPreviewUnlocked != null) {
+            SupporterOwlPreview(
+                unlocked = supporterPreviewUnlocked,
+                onPreviewChange = onSupporterPreviewChange,
+            )
+        }
+        AboutSection(onOpenDocument = { selectedDocument = it })
     }
 }
 
@@ -194,66 +157,58 @@ private fun SupporterOwlPreview(
     unlocked: Boolean,
     onPreviewChange: (Boolean) -> Unit,
 ) {
-    OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    Panel(alignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(R.string.supporter_heading),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Image(
+            painter = painterResource(R.drawable.owl_supporter),
+            contentDescription = stringResource(R.string.supporter_owl),
+            modifier = Modifier.size(112.dp),
+        )
+        if (unlocked) {
             Text(
-                text = stringResource(R.string.supporter_heading),
-                modifier = Modifier.semantics { heading() },
+                text = stringResource(R.string.supporter_thanks),
                 style = MaterialTheme.typography.titleMedium,
-            )
-            Image(
-                painter = painterResource(R.drawable.owl_supporter),
-                contentDescription = stringResource(R.string.supporter_owl),
-                modifier = Modifier.size(112.dp),
-            )
-            if (unlocked) {
-                Text(
-                    text = stringResource(R.string.supporter_thanks),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.supporter_unlocked_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = { onPreviewChange(false) }) {
-                    Text(stringResource(R.string.supporter_preview_reset))
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.supporter_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = { onPreviewChange(true) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        stringResource(
-                            R.string.supporter_preview_purchase,
-                            stringResource(R.string.supporter_preview_price),
-                        ),
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.supporter_preview_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            Text(
+                text = stringResource(R.string.supporter_unlocked_description),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { onPreviewChange(false) }) {
+                Text(stringResource(R.string.supporter_preview_reset))
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.supporter_description),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { onPreviewChange(true) },
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            ) {
+                Text(
+                    stringResource(
+                        R.string.supporter_preview_purchase,
+                        stringResource(R.string.supporter_preview_price),
+                    ),
+                )
+            }
         }
+        Text(
+            text = stringResource(R.string.supporter_preview_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
