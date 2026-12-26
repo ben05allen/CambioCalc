@@ -31,13 +31,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -96,6 +95,7 @@ private val lightColors = lightColorScheme(
     background = Color(0xFFF7F7EF),
     onBackground = Color(0xFF1D241E),
     surface = Color(0xFFFFFEF8),
+    surfaceContainerHigh = Color.White,
     onSurface = Color(0xFF1D241E),
     onSurfaceVariant = Color(0xFF46524A),
     outline = Color(0xFF6F7B72),
@@ -112,6 +112,7 @@ private val darkColors = darkColorScheme(
     background = Color(0xFF141B16),
     onBackground = Color(0xFFE7EDE4),
     surface = Color(0xFF1B231D),
+    surfaceContainerHigh = Color(0xFF253129),
     onSurface = Color(0xFFE7EDE4),
     onSurfaceVariant = Color(0xFFBDCBBF),
     outline = Color(0xFF89968B),
@@ -332,7 +333,7 @@ internal fun CalculatorScreen(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (!checkingCost) {
-                FilledTonalButton(onClick = openSettings) { Text(stringResource(R.string.settings)) }
+                TextButton(onClick = openSettings) { Text(stringResource(R.string.settings)) }
             }
         }
     }
@@ -395,14 +396,10 @@ internal fun CalculatorScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val elevation = ButtonDefaults.filledTonalButtonElevation(
-                        defaultElevation = 2.dp,
-                        pressedElevation = 0.dp,
-                    )
-                    FilledTonalButton(onClick = back, elevation = elevation) {
+                    TextButton(onClick = back) {
                         Text(stringResource(R.string.chart_back))
                     }
-                    FilledTonalButton(onClick = openSettings, elevation = elevation) {
+                    TextButton(onClick = openSettings) {
                         Text(stringResource(R.string.settings))
                     }
                 }
@@ -752,8 +749,14 @@ internal fun AmountField(
     modifier: Modifier = Modifier,
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
+    val fieldColor = MaterialTheme.colorScheme.surfaceContainerHigh
     OutlinedTextField(
         value = value,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = fieldColor,
+            unfocusedContainerColor = fieldColor,
+            errorContainerColor = fieldColor,
+        ),
         onValueChange = onValueChange,
         modifier = modifier,
         textStyle = textStyle,

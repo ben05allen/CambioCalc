@@ -23,8 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -117,17 +115,12 @@ internal fun RateHistoryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val elevation = ButtonDefaults.filledTonalButtonElevation(
-                        defaultElevation = 2.dp,
-                        pressedElevation = 0.dp,
-                    )
-                    FilledTonalButton(onClick = onDismiss, elevation = elevation) {
+                    TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.chart_back))
                     }
-                    FilledTonalButton(
+                    TextButton(
                         onClick = { viewModel.load(initialPair, force = true) },
                         enabled = !loading,
-                        elevation = elevation,
                     ) {
                         Text(stringResource(if (failed) R.string.chart_retry else R.string.chart_refresh))
                     }
