@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,9 +83,9 @@ internal fun ConverterScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CurrencyPickerButton(stringResource(R.string.base_currency), pair.base, table != null,
                         locale, { onChoose(true) }, Modifier.weight(1f))
-                    IconButton(onClick = onSwap) {
+                    FilledIconButton(onClick = onSwap) {
                         Icon(painterResource(R.drawable.ic_switch), stringResource(R.string.switch_amounts),
-                            tint = MaterialTheme.colorScheme.primary)
+                        )
                     }
                     CurrencyPickerButton(stringResource(R.string.quote_currency), pair.quote, table != null,
                         locale, { onChoose(false) }, Modifier.weight(1f))
@@ -104,6 +107,10 @@ internal fun ConverterScreen(
                     val value = if (editing) input.displayText(locale, digits) else result
                     AmountField(
                         value = value,
+                        textStyle = MaterialTheme.typography.displaySmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.End,
+                        ),
                         onValueChange = { if (it != value) onEdit(base, it) },
                         onDone = { focus.clearFocus() },
                         label = stringResource(R.string.convert_amount, currency.currencyCode),
@@ -115,15 +122,18 @@ internal fun ConverterScreen(
                     )
                 }
             }
-            HorizontalDivider()
-            Row(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
-                TextButton(onClick = onCost, modifier = Modifier.weight(1f)) {
+            Row(
+                Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = onCost, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(R.drawable.ic_calculator), null)
                         Text(stringResource(R.string.check_cost))
                     }
                 }
-                TextButton(onClick = onChart, enabled = pair.base != pair.quote, modifier = Modifier.weight(1f)) {
+                FilledTonalButton(onClick = onChart, enabled = pair.base != pair.quote, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(R.drawable.ic_chart), null)
                         Text(stringResource(R.string.view_chart))

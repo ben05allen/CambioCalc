@@ -15,7 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -50,14 +50,15 @@ internal fun CurrencyPickerButton(
     modifier: Modifier = Modifier,
 ) {
     val buttonLabel = stringResource(R.string.selected_currency, title, selected.getDisplayName(locale))
-    OutlinedButton(
+    FilledTonalButton(
         onClick = onClick,
+        shape = MaterialTheme.shapes.large,
         enabled = enabled,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         modifier = modifier.fillMaxWidth().semantics { contentDescription = buttonLabel },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(selected.currencyCode, fontWeight = FontWeight.SemiBold)
+            Text(selected.currencyCode, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("▾")
         }
     }

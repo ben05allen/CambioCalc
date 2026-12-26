@@ -32,7 +32,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -327,7 +328,7 @@ internal fun CalculatorScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            TextButton(onClick = { showingSettings = true }) {
+            FilledTonalButton(onClick = { showingSettings = true }) {
                 Text(stringResource(R.string.settings))
             }
         }
@@ -555,11 +556,10 @@ private fun AmountFields(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 paidPicker(Modifier.weight(1f))
-                IconButton(onClick = onSwitch) {
+                FilledIconButton(onClick = onSwitch) {
                     Icon(
                         painter = painterResource(R.drawable.ic_switch),
                         contentDescription = stringResource(R.string.switch_amounts),
-                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
                 receivedPicker(Modifier.weight(1f))
@@ -738,11 +738,13 @@ internal fun AmountField(
     error: String?,
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = Modifier,
+    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
+        textStyle = textStyle,
         label = { Text(label) },
         supportingText = if (error != null) ({ Text(error) }) else null,
         isError = error != null,
