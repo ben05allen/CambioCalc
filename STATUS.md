@@ -64,7 +64,8 @@ The first public release would include the existing calculator, historical rates
 
 ### 2. Internal testing (within the preparation period)
 
-- [ ] Upload a signed release bundle to the internal testing track and install it on a few trusted testers' phones via Google Play. Verify a fresh install and an update between Play builds, including persisted preferences and cached rates. Existing debug installations may require removal before installation of the Play-signed app.
+- [x] December 27, 2026 — the developer reported that internal testing went well overall and settings persisted after the update to `0.1.2` (version code `3`).
+- [ ] Verify a fresh install on a tester's phone. Check cached rates during the next beta update.
 - [ ] Run the host and device tests, Android lint and the Play pre-launch report against the release candidate. Fix significant findings and repeat affected device checks.
 - [ ] If billing is included, use Play licence testers to check localized pricing, successful and declined payments, cancellation, pending payments that complete or fail, acknowledgment, duplicate purchase prevention, reinstall/restore, offline ownership, refund/revocation and Play unavailability. The calculator should remain usable throughout. [Billing test guide](https://developer.android.com/google/play/billing/test)
 
@@ -76,6 +77,8 @@ The first public release would include the existing calculator, historical rates
 
 ### 3. Closed beta (at least 14 days for a new personal account)
 
+- [ ] Promote the tested `0.1.2` bundle to closed testing after reviewing Play Console findings. Ask internal testers moving to the closed track to opt out of internal testing before opting in to closed testing. [Testing tracks](https://support.google.com/googleplay/android-developer/answer/9845334)
+- [ ] Before the next beta update, load rates and a chart while online. After updating, enable airplane mode before opening CambioCalc and check that the saved rates and chart are available.
 - [ ] Publish the closed testing build and share its opt-in link, quick-start instructions and feedback channel. Ask testers to report device and Android version, app version, steps, expected/actual result and screenshots with sample amounts where possible.
 - [ ] Ask testers to try calculations using provider quotes or past transactions, currency switching, historical dates, charts, intermittent connectivity, different settings and the Supporter Owl if included. Collect first-use feedback on the meaning of the cost and owl assessment.
 - [ ] Review feedback during the test, fix defects, release updated bundles to the same track, and record fixes and retest results in this file.
