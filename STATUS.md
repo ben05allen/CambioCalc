@@ -48,7 +48,8 @@ The first public release would include the existing calculator, historical rates
 - [x] Set the developer account to trader status for the planned in-app purchases (December 22, 2026).
 - [x] Declare the intention to offer in-app purchases (December 22, 2026), covering the planned one-time Supporter Owl purchase.
 - [ ] Confirm the developer account type and creation date for the closed testing requirements.
-- [ ] Create the free app in Play Console using `app.cambiocalc` and check package registration.
+- [x] Create CambioCalc in Play Console. The developer confirmed that App pricing shows Free on December 27, 2026. The planned optional one-time Supporter Owl purchase keeps all calculator features free.
+- [ ] Confirm the registered package name in Play Console matches `app.cambiocalc`.
 - [x] Select English (US) as the default Play Store listing language.
 - [ ] Confirm CambioCalc's app-level trader declaration and any required self-certification, and provide the [published Terms of Service URL](https://cambiocalc.com/legal/terms.html) in Play Console. [Trader status guidance](https://support.google.com/googleplay/android-developer/answer/17594752)
 - [ ] Begin recruiting around 15–20 Android users with Google accounts who can actively test and remain opted in for two weeks. Aim for a mix of devices, countries and experience with currency exchange.
